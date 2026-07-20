@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Number System Converter — Step by Step</title>
+<style>
+  :root{
+    --dark:#0E3A40; --teal:#028090; --seafoam:#00A896; --mint:#02C39A;
+    --ink:#1A2B2D; --body:#2E3F41; --panel:#F3F7F7;
+    --key:#E2F4F0; --keyT:#02A37F; --note:#E6F0FA; --noteT:#2C77C9;
+    --warn:#FDEEEA; --warnT:#D9663E;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Aptos Display','Segoe UI',Aptos,Arial,sans-serif;background:#EAF4F2;color:var(--body);line-height:1.6;padding:16px;}
+  .wrap{max-width:960px;margin:0 auto;}
+  header{background:linear-gradient(135deg,var(--dark),var(--teal));color:#fff;border-radius:14px;padding:26px 24px;box-shadow:0 6px 18px rgba(2,128,144,.25);}
+  header h1{font-family:'Cambria',Georgia,serif;font-size:28px;font-weight:700;}
+  header p{opacity:.9;margin-top:6px;font-size:15.5px;}
+
+  .card{background:#fff;border-radius:14px;padding:22px;margin-top:18px;box-shadow:0 3px 12px rgba(0,0,0,.06);}
+  label{display:block;font-weight:600;color:var(--ink);margin-bottom:8px;font-size:14px;}
+  .baserow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;}
+  .basebtn{flex:1;min-width:130px;padding:12px;border:2px solid #cfe0e0;background:#F7FBFB;border-radius:10px;cursor:pointer;font-weight:600;color:var(--ink);font-size:14px;transition:.15s;}
+  .basebtn.active{background:var(--teal);color:#fff;border-color:var(--teal);}
+  input[type=text]{width:100%;padding:12px 14px;border:2px solid #cfe0e0;border-radius:10px;font-family:'Courier New',monospace;font-size:22px;letter-spacing:2px;color:var(--dark);background:#F7FBFB;text-transform:uppercase;}
+  input[type=text]:focus{outline:none;border-color:var(--seafoam);background:#fff;}
+  .hint{font-size:12.5px;color:#6b7c7d;margin-top:6px;}
+  .btnrow{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap;}
+  button.go{background:var(--seafoam);color:#fff;border:none;padding:12px 26px;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;}
+  button.go:hover{background:var(--mint);}
+  button.ex{background:#fff;color:var(--teal);border:2px solid var(--teal);padding:10px 20px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;}
+  .err{color:var(--warnT);background:var(--warn);border-radius:8px;padding:10px 14px;margin-top:12px;font-size:14px;display:none;}
+
+  .summary{margin-top:18px;display:none;background:linear-gradient(135deg,var(--seafoam),var(--mint));color:#fff;border-radius:12px;padding:16px 20px;}
+  .summary table{width:100%;border-collapse:collapse;}
+  .summary td{padding:6px 8px;font-size:15px;}
+  .summary td.k{opacity:.9;width:130px;}
+  .summary td.v{font-family:'Courier New',monospace;font-size:18px;letter-spacing:2px;}
+
+  .result{margin-top:18px;border:1px solid #dcebea;border-radius:12px;overflow:hidden;}
+  .rhead{background:var(--dark);color:#fff;padding:12px 16px;font-weight:700;font-size:16px;display:flex;justify-content:space-between;align-items:center;}
+  .rhead .val{font-family:'Courier New',monospace;letter-spacing:2px;color:var(--mint);}
+  .rbody{padding:16px 18px;}
+  .step{margin:12px 0;padding:12px 14px;border-left:4px solid var(--seafoam);background:var(--panel);border-radius:0 10px 10px 0;font-size:14.5px;}
+  .step .stitle{font-weight:700;color:var(--teal);margin-bottom:6px;}
+  .mono{font-family:'Courier New',monospace;font-size:16px;color:var(--dark);white-space:pre;line-height:1.5;overflow-x:auto;}
+  .note{font-size:13px;color:#516162;margin-top:6px;}
+
+  table.div{border-collapse:collapse;font-family:'Courier New',monospace;font-size:15px;margin:6px 0;}
+  table.div td{border:1px solid #cfe0e0;padding:5px 12px;text-align:right;}
+  table.div td.rem{color:var(--warnT);font-weight:700;background:#FDF3F0;}
+  .arrow{color:var(--noteT);font-weight:700;}
+
+  table.grp{border-collapse:collapse;margin:6px 0;font-family:'Courier New',monospace;}
+  table.grp td{border:1px solid #cfe0e0;padding:6px 12px;text-align:center;font-size:15px;}
+  table.grp td.dig{background:var(--key);color:var(--keyT);font-weight:700;font-size:17px;}
+
+  .rulebox{background:var(--key);border-left:5px solid var(--keyT);border-radius:8px;padding:10px 14px;font-size:13.5px;margin-bottom:8px;}
+  .placeholder{color:#8a9a9b;text-align:center;padding:26px 0;font-size:15px;}
+  footer{text-align:center;color:#7f9091;font-size:13px;margin-top:22px;}
+
+  .backlink{display:inline-flex;align-items:center;gap:7px;margin-bottom:14px;padding:8px 16px;
+    background:rgba(255,255,255,.9);border:1px solid rgba(0,0,0,.10);border-radius:9px;
+    color:#0E3A40;text-decoration:none;font-size:14px;font-weight:600;transition:.15s;}
+  .backlink:hover{background:#fff;transform:translateX(-2px);box-shadow:0 2px 8px rgba(0,0,0,.09);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="backlink" href="index.html">&#8592; All Tools</a>
+  <header>
+    <h1>Number System Converter</h1>
+    <p>Choose the input type, enter a whole number, and see it converted to the other three systems — with full working.</p>
+  </header>
+
+  <div class="card">
+    <label>1. Select input number system:</label>
+    <div class="baserow">
+      <button class="basebtn active" data-b="10" onclick="pick(10)">Decimal (0–9)</button>
+      <button class="basebtn" data-b="2" onclick="pick(2)">Binary (0,1)</button>
+      <button class="basebtn" data-b="8" onclick="pick(8)">Octal (0–7)</button>
+      <button class="basebtn" data-b="16" onclick="pick(16)">Hexadecimal (0–9,A–F)</button>
+    </div>
+    <label>2. Enter the number:</label>
+    <input type="text" id="inp" placeholder="Type here...">
+    <div class="hint" id="hint">Allowed digits: 0–9</div>
+    <div class="btnrow">
+      <button class="go" onclick="convert()">Convert</button>
+      <button class="ex" onclick="example()">Load Example</button>
+    </div>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="summary" id="summary">
+    <table><tbody id="sumbody"></tbody></table>
+  </div>
+
+  <div id="results"><div class="card"><div class="placeholder">Results with step-by-step working will appear here.</div></div></div>
+
+  <footer>Akula Mallaiah — Electronics Education</footer>
+</div>
+
+<script>
+let base=10;
+const names={2:'Binary',8:'Octal',10:'Decimal',16:'Hexadecimal'};
+const allow={2:'0–1',8:'0–7',10:'0–9',16:'0–9, A–F'};
+const rx={2:/^[01]+$/,8:/^[0-7]+$/,10:/^[0-9]+$/,16:/^[0-9A-F]+$/};
+
+function pick(b){
+  base=b;
+  document.querySelectorAll('.basebtn').forEach(x=>x.classList.toggle('active',+x.dataset.b===b));
+  document.getElementById('hint').textContent='Allowed digits: '+allow[b];
+  document.getElementById('inp').value='';
+}
+function example(){
+  const ex={10:'156',2:'10110110',8:'472',16:'A5'};
+  document.getElementById('inp').value=ex[base];
+  convert();
+}
+function clean(){
+  let el=document.getElementById('inp');
+  el.value=el.value.toUpperCase().replace(/[^0-9A-F]/g,'');
+}
+document.getElementById('inp').addEventListener('input',clean);
+
+// ---------- helpers ----------
+function toDecimal(str,b){ return parseInt(str,b); }
+function divSteps(dec,b){ // returns {digits:'..', rows:[[q,d,r],...]}
+  let rows=[], n=dec;
+  if(n===0) rows.push([0,b,0]);
+  while(n>0){ let r=n%b, q=Math.floor(n/b); rows.push([n,b,r]); n=q; }
+  let digits=rows.map(r=>hexd(r[2])).reverse().join('');
+  return {digits, rows};
+}
+function hexd(v){ return v.toString(16).toUpperCase(); }
+function pad(str,len){ while(str.length%len!==0) str='0'+str; return str; }
+
+// positional expansion for input->decimal
+function posExpand(str,b){
+  let terms=[], sum=0, L=str.length;
+  for(let i=0;i<L;i++){
+    let d=parseInt(str[i],16), p=L-1-i, val=d*Math.pow(b,p);
+    terms.push(`${d}×${b}<sup>${p}</sup>`); sum+=val;
+  }
+  return {line:terms.join(' + '), values:terms.map((t,i)=>{let d=parseInt(str[i],16),p=L-1-i;return d*Math.pow(b,p);}).join(' + '), sum};
+}
+
+function convert(){
+  const raw=document.getElementById('inp').value.trim();
+  const err=document.getElementById('err');
+  if(!raw){ err.style.display='block'; err.textContent='Please enter a number.'; return; }
+  if(!rx[base].test(raw)){ err.style.display='block'; err.textContent=`Invalid ${names[base]} number. Allowed digits: ${allow[base]}.`; return; }
+  err.style.display='none';
+
+  const dec=toDecimal(raw,base);
+  const bin=dec.toString(2), oct=dec.toString(8), hex=dec.toString(16).toUpperCase();
+
+  // summary
+  document.getElementById('summary').style.display='block';
+  document.getElementById('sumbody').innerHTML=
+    row('Decimal',dec)+row('Binary',bin)+row('Octal',oct)+row('Hexadecimal',hex);
+
+  // build result cards for the THREE other bases
+  const targets=[10,2,8,16].filter(b=>b!==base);
+  let html='';
+  targets.forEach(t=>{ html+=buildCard(raw,base,t,dec); });
+  document.getElementById('results').innerHTML=html;
+}
+function row(k,v){ return `<tr><td class="k">${k}</td><td class="v">${v}</td></tr>`; }
+
+function buildCard(raw,from,to,dec){
+  let body='';
+  if(from===10){ // decimal -> to (division method)
+    body=divisionCard(dec,to);
+  } else if(to===10){ // any -> decimal (positional)
+    body=positionalCard(raw,from);
+  } else {
+    // between bin/oct/hex : go via binary grouping
+    body=groupingCard(raw,from,to,dec);
+  }
+  const finalVal = (to===10)?dec.toString():dec.toString(to).toUpperCase();
+  return `<div class="result">
+    <div class="rhead"><span>→ ${names[to]}</span><span class="val">${finalVal}</span></div>
+    <div class="rbody">${body}</div></div>`;
+}
+
+// Decimal -> base b using repeated division
+function divisionCard(dec,b){
+  const d=divSteps(dec,b);
+  let rows='';
+  d.rows.forEach(r=>{ rows+=`<tr><td>${r[0]} ÷ ${b}</td><td>= ${Math.floor(r[0]/b)}</td><td class="rem">R ${hexd(r[2])}</td></tr>`; });
+  let note=b===16?'Remainders 10–15 are written as A–F.':'';
+  return `<div class="rulebox">Rule: Divide the decimal number by ${b} repeatedly. Collect the remainders, then read them from <b>bottom to top</b>.</div>
+    <div class="step"><div class="stitle">Repeated division by ${b}</div>
+    <table class="div">${rows}</table>
+    <div class="note">Read remainders bottom → top: <b class="arrow">${d.digits}</b>${note?'<br>'+note:''}</div></div>`;
+}
+
+// base -> decimal using positional weights
+function positionalCard(raw,b){
+  const e=posExpand(raw,b);
+  return `<div class="rulebox">Rule: Multiply each digit by ${b} raised to its position power (rightmost = 0), then add all the values.</div>
+    <div class="step"><div class="stitle">Positional expansion (base ${b})</div>
+    <div class="mono">${raw}</div>
+    <div style="margin-top:8px">${e.line}</div>
+    <div style="margin-top:6px">= ${e.values}</div>
+    <div style="margin-top:6px">= <b class="arrow">${e.sum}</b> (decimal)</div></div>`;
+}
+
+// between binary/octal/hex via binary
+function groupingCard(raw,from,to,dec){
+  let out='';
+  // Step A: convert source to binary
+  let binStr;
+  if(from===2){ binStr=raw; }
+  else {
+    const w=(from===8)?3:4;
+    let rows='', bstr='';
+    for(const ch of raw){
+      let val=parseInt(ch,16);
+      let bits=val.toString(2).padStart(w,'0');
+      bstr+=bits;
+      rows+=`<td class="dig">${ch}</td>`;
+    }
+    let brow=''; let idx=0;
+    for(const ch of raw){ let val=parseInt(ch,16); brow+=`<td>${val.toString(2).padStart(w,'0')}</td>`; }
+    binStr=bstr;
+    out+=`<div class="rulebox">Rule: Each ${names[from]} digit expands to a fixed <b>${w}-bit</b> binary group.</div>
+      <div class="step"><div class="stitle">Step 1 — ${names[from]} → Binary (${w} bits each)</div>
+      <table class="grp"><tr>${rows}</tr><tr>${brow}</tr></table>
+      <div class="note">Binary = <b class="arrow">${binStr}</b></div></div>`;
+  }
+  if(from===2){
+    out+=`<div class="step"><div class="stitle">Step 1 — Start with the binary number</div>
+      <div class="mono">${binStr}</div></div>`;
+  }
+  // Step B: binary -> target by grouping
+  // BUG FIX: group width must match the TARGET base (binary = 1 bit per digit).
+  const w2=(to===8)?3:(to===16)?4:1;
+  if(to===2){
+    // Target is binary: the binary string IS the answer. Show it, no regrouping.
+    out+=`<div class="rulebox">Rule: Each ${names[from]} digit is already expanded into its ${(from===8)?3:4} binary bits. Joining those bits (and dropping any leading zeros) gives the binary number.</div>
+      <div class="step"><div class="stitle">Step 2 — Join the bits</div>
+      <div class="mono">${binStr}</div>
+      <div class="note">Binary = <b class="arrow">${dec.toString(2)}</b></div></div>`;
+    return out;
+  }
+  const padded=pad(binStr,w2);
+  let groups=[]; for(let i=0;i<padded.length;i+=w2) groups.push(padded.slice(i,i+w2));
+  let gTop='', gBot='';
+  groups.forEach(g=>{ let v=parseInt(g,2); gTop+=`<td>${g}</td>`; gBot+=`<td class="dig">${v.toString(to).toUpperCase()}</td>`; });
+  let padnote = padded!==binStr ? `Left-padded with zeros to make groups of ${w2}: ${padded}` : `Grouped into ${w2}-bit sets.`;
+  out+=`<div class="rulebox">Rule: Group the binary digits into sets of <b>${w2}</b> (from the right). Convert each group to one ${names[to]} digit.</div>
+    <div class="step"><div class="stitle">Step 2 — Binary → ${names[to]} (${w2}-bit groups)</div>
+    <div class="note">${padnote}</div>
+    <table class="grp"><tr>${gTop}</tr><tr>${gBot}</tr></table>
+    <div class="note">${names[to]} = <b class="arrow">${dec.toString(to).toUpperCase()}</b></div></div>`;
+  return out;
+}
+</script>
+</body>
+</html>

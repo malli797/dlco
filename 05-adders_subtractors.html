@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adders & Subtractors — Equations and Truth Tables</title>
+<style>
+  :root{
+    --purple:#6C3FA0; --purpleDk:#4A2673; --purpleLt:#9B6FD1;
+    --red:#E85C6B; --redLt:#FF8A94; --redSoft:#FDECEE;
+    --ink:#2A2233; --body:#4A4155; --panel:#FBF4FB;
+    --key:#F3E9FB; --keyT:#7B3FB0; --lav:#F6EFFB;
+    --one:#02A37F; --oneBg:#E2F4F0; --zero:#8a7c95;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Aptos Display','Segoe UI',Aptos,Arial,sans-serif;background:#FBF2F6;color:var(--body);line-height:1.6;padding:16px;}
+  .wrap{max-width:920px;margin:0 auto;}
+  header{background:linear-gradient(135deg,var(--purpleDk),var(--purple),var(--red));color:#fff;border-radius:14px;padding:26px 24px;box-shadow:0 6px 20px rgba(108,63,160,.28);}
+  header h1{font-family:'Cambria',Georgia,serif;font-size:28px;font-weight:700;}
+  header p{opacity:.92;margin-top:6px;font-size:15.5px;}
+
+  .tabs{display:flex;gap:6px;margin-top:20px;flex-wrap:wrap;}
+  .tab{flex:1;min-width:150px;padding:13px 8px;text-align:center;background:#EADCF3;color:var(--ink);border-radius:12px 12px 0 0;cursor:pointer;font-weight:600;font-size:14px;border:none;transition:.15s;}
+  .tab.active{background:#fff;color:var(--purple);box-shadow:0 -3px 8px rgba(108,63,160,.08);}
+  .panelbox{background:#fff;border-radius:0 0 14px 14px;padding:24px;box-shadow:0 3px 12px rgba(108,63,160,.10);}
+  .hidden{display:none;}
+
+  h2.title{font-family:'Cambria',Georgia,serif;color:var(--purpleDk);font-size:22px;margin-bottom:4px;}
+  .def{background:var(--lav);border-left:5px solid var(--purpleLt);border-radius:8px;padding:10px 14px;font-size:14px;margin:10px 0 18px;}
+
+  .sec{font-weight:700;color:var(--red);font-size:14px;text-transform:uppercase;letter-spacing:.6px;margin:18px 0 8px;}
+  .eqbox{background:var(--key);border-radius:10px;padding:14px 16px;}
+  .eq{font-family:'Cambria Math',Georgia,serif;font-size:19px;color:var(--purpleDk);margin:8px 0;}
+  .eq b{color:var(--red);}
+  .eqnote{font-size:13px;color:#6d5f78;margin-top:8px;}
+
+  table.tt{border-collapse:collapse;width:100%;margin-top:6px;font-family:'Courier New',monospace;font-size:15px;}
+  table.tt th{background:var(--purpleDk);color:#fff;padding:9px 10px;font-weight:600;}
+  table.tt th.out{background:var(--red);}
+  table.tt td{border:1px solid #e6d6ef;padding:8px 10px;text-align:center;}
+  table.tt td.o1{color:var(--one);font-weight:700;background:var(--oneBg);}
+  table.tt td.o0{color:var(--zero);}
+  table.tt tr.live{outline:3px solid var(--red);outline-offset:-3px;}
+  table.tt tr:hover td{background:#FBF4FB;}
+
+  .trybox{margin-top:22px;background:var(--panel);border-radius:12px;padding:18px;}
+  .tryhead{font-weight:700;color:var(--purple);margin-bottom:12px;font-size:15px;}
+  .toggles{display:flex;gap:12px;flex-wrap:wrap;align-items:center;}
+  .toggle{display:flex;flex-direction:column;align-items:center;gap:6px;}
+  .toggle span{font-size:13px;color:var(--ink);font-weight:600;}
+  .bit{width:64px;height:56px;border:2px solid var(--purpleLt);border-radius:10px;background:#fff;font-family:'Courier New',monospace;font-size:26px;font-weight:700;color:var(--purpleDk);cursor:pointer;transition:.12s;}
+  .bit.on{background:var(--purple);color:#fff;border-color:var(--purple);}
+  .outs{display:flex;gap:14px;margin-top:16px;flex-wrap:wrap;}
+  .outcell{background:#fff;border:2px solid var(--red);border-radius:10px;padding:10px 18px;text-align:center;min-width:90px;}
+  .outcell .lbl{font-size:12px;color:var(--red);font-weight:700;text-transform:uppercase;}
+  .outcell .v{font-family:'Courier New',monospace;font-size:28px;font-weight:700;color:var(--purpleDk);}
+  .legend{font-size:12.5px;color:#6d5f78;margin-top:14px;}
+  .legend b{color:var(--purpleDk);}
+
+  /* ---- K-map ---- */
+  .kwrap{display:flex;flex-wrap:wrap;gap:26px;margin-top:8px;}
+  .kunit{background:var(--panel);border-radius:12px;padding:16px 18px;}
+  .kunit h4{color:var(--purple);font-size:15px;margin-bottom:10px;}
+  .kmap{border-collapse:separate;border-spacing:0;font-family:'Courier New',monospace;}
+  .kmap th{color:var(--purpleDk);font-size:13px;font-weight:700;padding:4px 6px;text-align:center;}
+  .kmap th.corner{color:var(--red);font-size:12px;}
+  .kmap td.cell{width:52px;height:52px;text-align:center;font-size:22px;font-weight:700;
+    border:2px solid #e0cdec;background:#fff;color:var(--purpleDk);position:relative;transition:background .3s,box-shadow .3s,transform .2s;}
+  .kmap td.cell.one{color:var(--one);}
+  .kmap td.cell.dim{color:#c9bcd3;}
+  /* group highlight colors applied dynamically */
+  .kmap td.cell.g0{background:#FDE1E4;box-shadow:inset 0 0 0 3px var(--red);}
+  .kmap td.cell.g1{background:#E1ECFB;box-shadow:inset 0 0 0 3px #2C77C9;}
+  .kmap td.cell.g2{background:#E2F4F0;box-shadow:inset 0 0 0 3px var(--one);}
+  .kmap td.cell.pop{transform:scale(1.12);}
+  .kctrl{margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  .kbtn{background:var(--purple);color:#fff;border:none;padding:8px 16px;border-radius:8px;font-size:13.5px;font-weight:600;cursor:pointer;}
+  .kbtn:hover{background:var(--purpleLt);}
+  .kbtn.sec2{background:#fff;color:var(--purple);border:2px solid var(--purple);}
+  .kstep{margin-top:10px;font-size:13.5px;color:var(--ink);min-height:20px;}
+  .kstep .tag{display:inline-block;padding:2px 8px;border-radius:6px;font-weight:700;font-size:12px;margin-right:6px;color:#fff;}
+  .kresult{margin-top:12px;background:var(--key);border-radius:8px;padding:10px 14px;}
+  .kresult .eq{font-family:'Cambria Math',Georgia,serif;font-size:18px;color:var(--purpleDk);}
+  .kresult .eq b{color:var(--red);}
+  .knote{font-size:12.5px;color:#6d5f78;margin-top:6px;}
+
+  footer{text-align:center;color:#9788a3;font-size:13px;margin-top:22px;}
+
+  .backlink{display:inline-flex;align-items:center;gap:7px;margin-bottom:14px;padding:8px 16px;
+    background:rgba(255,255,255,.9);border:1px solid rgba(0,0,0,.10);border-radius:9px;
+    color:#0E3A40;text-decoration:none;font-size:14px;font-weight:600;transition:.15s;}
+  .backlink:hover{background:#fff;transform:translateX(-2px);box-shadow:0 2px 8px rgba(0,0,0,.09);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="backlink" href="index.html">&#8592; All Tools</a>
+  <header>
+    <h1>Adders &amp; Subtractors</h1>
+    <p>Logic equations and truth tables for Half Adder, Full Adder, Half Subtractor and Full Subtractor — with a live tester.</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('ha',this)">Half Adder</button>
+    <button class="tab" onclick="showTab('fa',this)">Full Adder</button>
+    <button class="tab" onclick="showTab('hs',this)">Half Subtractor</button>
+    <button class="tab" onclick="showTab('fs',this)">Full Subtractor</button>
+  </div>
+
+  <div class="panelbox" id="panel"></div>
+
+  <div class="legend" style="text-align:center;margin-top:14px">
+    <b>Symbols:</b> ⊕ = XOR &nbsp;·&nbsp; · (dot) = AND &nbsp;·&nbsp; + = OR &nbsp;·&nbsp; A′ = NOT A (complement)
+  </div>
+
+  <footer>Akula Mallaiah — Electronics Education</footer>
+</div>
+
+<script>
+// ---------- circuit definitions ----------
+const circuits = {
+  ha:{
+    title:'Half Adder',
+    def:'Adds two single bits A and B. Outputs a <b>Sum</b> and a <b>Carry</b>. It cannot take a carry from a previous stage.',
+    inputs:['A','B'],
+    equations:[
+      ['Sum','A ⊕ B'],
+      ['Carry','A · B']
+    ],
+    eqnote:'Sum is HIGH when inputs differ (XOR). Carry is HIGH only when both inputs are 1 (AND).',
+    outputs:['Sum','Carry'],
+    compute:(A,B)=>({Sum:A^B, Carry:A&B}),
+    kmaps:{
+      Sum:{
+        groups:[
+          {cells:['01'], term:'A′·B', note:'single 1 at A=0, B=1'},
+          {cells:['10'], term:'A·B′', note:'single 1 at A=1, B=0'}
+        ],
+        result:'A′·B + A·B′ = A ⊕ B',
+        note:'The two 1s are diagonal and cannot be grouped together, so no reduction. This is the XOR pattern.'
+      },
+      Carry:{
+        groups:[ {cells:['11'], term:'A·B', note:'single 1 at A=1, B=1'} ],
+        result:'A·B',
+        note:'Only one 1-cell, giving the AND term directly.'
+      }
+    }
+  },
+  fa:{
+    title:'Full Adder',
+    def:'Adds three single bits: A, B and a carry-in <b>Cin</b>. Outputs a <b>Sum</b> and a carry-out <b>Cout</b>. Used to build multi-bit adders.',
+    inputs:['A','B','Cin'],
+    equations:[
+      ['Sum','A ⊕ B ⊕ Cin'],
+      ['Cout','A · B + Cin · (A ⊕ B)']
+    ],
+    eqnote:'Sum is the XOR of all three inputs. Cout is 1 when at least two of the three inputs are 1.',
+    outputs:['Sum','Cout'],
+    compute:(A,B,C)=>({Sum:A^B^C, Cout:(A&B)|(C&(A^B))}),
+    kmaps:{
+      Sum:{
+        groups:[
+          {cells:['001'], term:'A′·B′·Cin', note:''},
+          {cells:['010'], term:'A′·B·Cin′', note:''},
+          {cells:['100'], term:'A·B′·Cin′', note:''},
+          {cells:['111'], term:'A·B·Cin', note:''}
+        ],
+        result:'A ⊕ B ⊕ Cin',
+        note:'All four 1s are isolated (checkerboard) — none are adjacent, so no grouping is possible. This is the 3-input XOR.'
+      },
+      Cout:{
+        groups:[
+          {cells:['011','111'], term:'B·Cin', note:'pair where B=1, Cin=1'},
+          {cells:['101','111'], term:'A·Cin', note:'pair where A=1, Cin=1'},
+          {cells:['110','111'], term:'A·B', note:'pair where A=1, B=1'}
+        ],
+        result:'A·B + B·Cin + A·Cin',
+        note:'Three overlapping pairs. The cell A=B=Cin=1 is shared by all three groups (allowed in K-maps).'
+      }
+    }
+  },
+  hs:{
+    title:'Half Subtractor',
+    def:'Subtracts B from A (A − B) for single bits. Outputs a <b>Difference</b> and a <b>Borrow</b>. It cannot take a borrow from a previous stage.',
+    inputs:['A','B'],
+    equations:[
+      ['Difference','A ⊕ B'],
+      ['Borrow','A′ · B']
+    ],
+    eqnote:'Difference is HIGH when inputs differ (XOR). Borrow is 1 only when A = 0 and B = 1 (we borrow to compute 0 − 1).',
+    outputs:['Diff','Borrow'],
+    compute:(A,B)=>({Diff:A^B, Borrow:((~A)&1)&B}),
+    kmaps:{
+      Diff:{
+        groups:[
+          {cells:['01'], term:'A′·B', note:'single 1 at A=0, B=1'},
+          {cells:['10'], term:'A·B′', note:'single 1 at A=1, B=0'}
+        ],
+        result:'A′·B + A·B′ = A ⊕ B',
+        note:'Same XOR pattern as the Half Adder Sum — the two 1s are diagonal, so no reduction.'
+      },
+      Borrow:{
+        groups:[ {cells:['01'], term:'A′·B', note:'single 1 at A=0, B=1'} ],
+        result:'A′·B',
+        note:'Only one 1-cell: borrow happens exactly when A=0 and B=1.'
+      }
+    }
+  },
+  fs:{
+    title:'Full Subtractor',
+    def:'Subtracts B and a borrow-in <b>Bin</b> from A. Outputs a <b>Difference</b> and a borrow-out <b>Bout</b>. Used to build multi-bit subtractors.',
+    inputs:['A','B','Bin'],
+    equations:[
+      ['Difference','A ⊕ B ⊕ Bin'],
+      ['Bout','A′ · B + A′ · Bin + B · Bin']
+    ],
+    eqnote:'Difference is the XOR of all three inputs. Bout is 1 when the amount to subtract (B + Bin) exceeds A.',
+    outputs:['Diff','Bout'],
+    compute:(A,B,Bi)=>{ let na=(~A)&1; return {Diff:A^B^Bi, Bout:(na&B)|(na&Bi)|(B&Bi)}; },
+    kmaps:{
+      Diff:{
+        groups:[
+          {cells:['001'], term:'A′·B′·Bin', note:''},
+          {cells:['010'], term:'A′·B·Bin′', note:''},
+          {cells:['100'], term:'A·B′·Bin′', note:''},
+          {cells:['111'], term:'A·B·Bin', note:''}
+        ],
+        result:'A ⊕ B ⊕ Bin',
+        note:'Same checkerboard as Full Adder Sum — the four 1s are isolated, so no grouping. This is the 3-input XOR.'
+      },
+      Bout:{
+        groups:[
+          {cells:['001','011'], term:'A′·Bin', note:'pair where A=0, Bin=1'},
+          {cells:['010','011'], term:'A′·B', note:'pair where A=0, B=1'},
+          {cells:['011','111'], term:'B·Bin', note:'pair where B=1, Bin=1'}
+        ],
+        result:'A′·B + A′·Bin + B·Bin',
+        note:'Three overlapping pairs. The cell A=0,B=1,Bin=1 is shared by all three groups.'
+      }
+    }
+  }
+};
+
+let current='ha';
+let liveState={};
+
+function showTab(key,btn){
+  current=key;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  liveState={}; circuits[key].inputs.forEach(i=>liveState[i]=0);
+  render();
+}
+
+function render(){
+  const c=circuits[current];
+  const n=c.inputs.length;
+  const combos=Math.pow(2,n);
+
+  // equations
+  let eqHtml=c.equations.map(e=>`<div class="eq"><b>${e[0]}</b> = ${e[1]}</div>`).join('');
+
+  // truth table header
+  let head='<tr>'+c.inputs.map(i=>`<th>${i}</th>`).join('')+
+           c.outputs.map(o=>`<th class="out">${o}</th>`).join('')+'</tr>';
+  // rows
+  let rows='';
+  for(let v=0; v<combos; v++){
+    let vals=[];
+    for(let b=n-1;b>=0;b--) vals.push((v>>b)&1);
+    let res=c.compute(...vals);
+    let inTds=vals.map(x=>`<td>${x}</td>`).join('');
+    let outTds=c.outputs.map(o=>{ let ov=res[o]; return `<td class="${ov?'o1':'o0'}">${ov}</td>`; }).join('');
+    rows+=`<tr data-key="${vals.join('')}">${inTds}${outTds}</tr>`;
+  }
+
+  // live toggles
+  let toggles=c.inputs.map(i=>`
+    <div class="toggle"><span>${i}</span>
+    <button class="bit ${liveState[i]?'on':''}" id="bit_${i}" onclick="flip('${i}')">${liveState[i]}</button></div>`).join('');
+
+  let outsHtml=c.outputs.map(o=>`<div class="outcell"><div class="lbl">${o}</div><div class="v" id="out_${o}">0</div></div>`).join('');
+
+  document.getElementById('panel').innerHTML=`
+    <h2 class="title">${c.title}</h2>
+    <div class="def">${c.def}</div>
+
+    <div class="sec">Logic Equations</div>
+    <div class="eqbox">${eqHtml}<div class="eqnote">${c.eqnote}</div></div>
+
+    <div class="sec">Truth Table</div>
+    <table class="tt"><thead>${head}</thead><tbody>${rows}</tbody></table>
+
+    <div class="sec">K-Map Simplification</div>
+    <div class="kwrap">${buildKmaps(c)}</div>
+
+    <div class="trybox">
+      <div class="tryhead">Try it yourself — tap the inputs to toggle 0/1</div>
+      <div class="toggles">${toggles}</div>
+      <div class="outs">${outsHtml}</div>
+    </div>`;
+  updateLive();
+}
+
+function flip(i){ liveState[i]=liveState[i]?0:1; render(); }
+
+function updateLive(){
+  const c=circuits[current];
+  let vals=c.inputs.map(i=>liveState[i]);
+  let res=c.compute(...vals);
+  c.outputs.forEach(o=>{ let el=document.getElementById('out_'+o); if(el) el.textContent=res[o]; });
+  // highlight matching truth-table row
+  let key=vals.join('');
+  document.querySelectorAll('table.tt tbody tr').forEach(tr=>{
+    tr.classList.toggle('live', tr.dataset.key===key);
+  });
+}
+
+// ---------- K-MAP ----------
+// animation state per output id
+let kanim={};
+
+// For n=2: rows = A (0,1), cols = B (0,1)
+// For n=3: rows = A (0,1), cols = (B,Cin/Bin) in Gray order 00,01,11,10
+function buildKmaps(c){
+  const n=c.inputs.length;
+  let html='';
+  c.outputs.forEach(o=>{
+    const km=c.kmaps[o];
+    const uid=current+'_'+o;
+    html+=`<div class="kunit">
+      <h4>K-map for ${o}</h4>
+      ${kmapTable(c,o,uid)}
+      <div class="kctrl">
+        <button class="kbtn" onclick="kStep('${uid}')">▶ Next group</button>
+        <button class="kbtn sec2" onclick="kReset('${uid}')">Reset</button>
+      </div>
+      <div class="kstep" id="kstep_${uid}">Press “Next group” to see how the 1s are grouped.</div>
+      <div class="kresult" id="kres_${uid}" style="display:none">
+        <div class="eq"><b>${o}</b> = ${km.result}</div>
+        <div class="knote">${km.note}</div>
+      </div>
+    </div>`;
+    kanim[uid]={idx:0, groups:km.groups};
+  });
+  return html;
+}
+
+function kmapTable(c,o,uid){
+  const n=c.inputs.length;
+  const vars=c.inputs;
+  if(n===2){
+    // rows A=0,1 ; cols B=0,1
+    let t=`<table class="kmap"><tr><th class="corner">${vars[0]}\\${vars[1]}</th><th>0</th><th>1</th></tr>`;
+    for(let a=0;a<2;a++){
+      t+=`<tr><th>${a}</th>`;
+      for(let b=0;b<2;b++){
+        let key=''+a+b;
+        let val=c.compute(a,b)[o];
+        t+=cellHtml(uid,key,val);
+      }
+      t+='</tr>';
+    }
+    return t+'</table>';
+  } else {
+    // rows A=0,1 ; cols (B,C) gray 00,01,11,10
+    const gray=[[0,0],[0,1],[1,1],[1,0]];
+    let colhdr=gray.map(g=>g[0]+''+g[1]).map(s=>`<th>${s}</th>`).join('');
+    let t=`<table class="kmap"><tr><th class="corner">${vars[0]}\\${vars[1]}${vars[2]}</th>${colhdr}</tr>`;
+    for(let a=0;a<2;a++){
+      t+=`<tr><th>${a}</th>`;
+      for(const g of gray){
+        let b=g[0], cc=g[1];
+        let key=''+a+b+cc;
+        let val=c.compute(a,b,cc)[o];
+        t+=cellHtml(uid,key,val);
+      }
+      t+='</tr>';
+    }
+    return t+'</table>';
+  }
+}
+
+function cellHtml(uid,key,val){
+  let cls='cell '+(val?'one':'dim');
+  return `<td class="${cls}" data-uid="${uid}" data-key="${key}">${val}</td>`;
+}
+
+function kStep(uid){
+  const st=kanim[uid];
+  if(!st) return;
+  if(st.idx>=st.groups.length){ return; }
+  const g=st.groups[st.idx];
+  const colorClass='g'+(st.idx%3);
+  // apply group highlight with a little pop animation
+  g.cells.forEach(cell=>{
+    let el=document.querySelector(`td.cell[data-uid="${uid}"][data-key="${cell}"]`);
+    if(el){ el.classList.add(colorClass,'pop'); setTimeout(()=>el.classList.remove('pop'),220); }
+  });
+  const tagColors=['#E85C6B','#2C77C9','#02A37F'];
+  let stepEl=document.getElementById('kstep_'+uid);
+  stepEl.innerHTML=`<span class="tag" style="background:${tagColors[st.idx%3]}">Group ${st.idx+1}</span> ${g.cells.length>1?'Pair':'Single'} → term <b>${g.term}</b>${g.note?' ('+g.note+')':''}`;
+  st.idx++;
+  if(st.idx>=st.groups.length){
+    document.getElementById('kres_'+uid).style.display='block';
+  }
+}
+
+function kReset(uid){
+  const st=kanim[uid];
+  if(!st) return;
+  st.idx=0;
+  document.querySelectorAll(`td.cell[data-uid="${uid}"]`).forEach(el=>{
+    el.classList.remove('g0','g1','g2','pop');
+  });
+  document.getElementById('kstep_'+uid).textContent='Press “Next group” to see how the 1s are grouped.';
+  document.getElementById('kres_'+uid).style.display='none';
+}
+
+// init
+liveState={A:0,B:0}; render();
+</script>
+</body>
+</html>

@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multiplexers — 2×1 &amp; 4×1</title>
+<style>
+  :root{
+    /* Indigo & Orange theme (variable names kept for compatibility) */
+    --navy:#312E81;   /* indigo 900 - primary */
+    --green:#C2410C;  /* burnt orange - secondary accent */
+    --gold:#F97316;   /* orange 500 - highlight / signal */
+    --off:#F4F1FA;    /* soft indigo-tinted background */
+    --navyLt:#4F46E5; /* indigo 600 - lit state */
+    --greenLt:#EA580C;/* orange 600 - hover */
+    --goldSoft:#FEE8D6;/* light orange wash */
+    --ink:#1E1B4B;    /* indigo 950 - text ink */
+    --paper:#FBFAFE;  /* near-white panel */
+    --line:#d8d2ec;   /* soft indigo border */
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Aptos Display','Segoe UI',Aptos,Arial,sans-serif;background:var(--off);color:#2b2740;line-height:1.55;padding:16px;}
+  .wrap{max-width:1040px;margin:0 auto;}
+  header{background:linear-gradient(135deg,var(--navy),var(--green));color:var(--off);border-radius:14px;padding:26px 24px;box-shadow:0 6px 20px rgba(11,24,73,.30);}
+  header h1{font-family:'Cambria',Georgia,serif;font-size:28px;font-weight:700;}
+  header p{opacity:.92;margin-top:6px;font-size:15.5px;}
+
+  .tabs{display:flex;gap:6px;margin-top:20px;flex-wrap:wrap;}
+  .tab{flex:1;min-width:160px;padding:13px 8px;text-align:center;background:#d9dccd;color:var(--ink);border-radius:12px 12px 0 0;cursor:pointer;font-weight:600;font-size:15px;border:none;}
+  .tab.active{background:#fff;color:var(--navy);box-shadow:0 -3px 8px rgba(11,24,73,.08);}
+  .panelbox{background:#fff;border-radius:0 0 14px 14px;padding:24px;box-shadow:0 3px 12px rgba(11,24,73,.10);}
+
+  h2.title{font-family:'Cambria',Georgia,serif;color:var(--navy);font-size:22px;margin-bottom:4px;}
+  .def{background:var(--goldSoft);border-left:5px solid var(--gold);border-radius:8px;padding:10px 14px;font-size:15px;margin:10px 0 16px;}
+  .sec{font-family:'Aptos Display','Segoe UI',Aptos,Arial,sans-serif;font-weight:700;color:var(--green);font-size:14px;text-transform:uppercase;letter-spacing:.7px;margin:20px 0 10px;}
+  .eqbox{background:var(--paper);border-radius:10px;padding:12px 16px;font-family:'Cambria Math',Georgia,serif;font-size:18px;color:var(--navy);overflow-x:auto;}
+  .eqbox b{color:var(--green);}
+
+  .diagram{background:var(--paper);border-radius:12px;padding:10px;overflow-x:auto;text-align:center;}
+  svg{max-width:100%;height:auto;}
+
+  .ctrlbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:16px;background:var(--paper);border-radius:12px;padding:16px;}
+  .grp{display:flex;gap:10px;align-items:center;padding-right:12px;border-right:1px dashed #c2c8b6;}
+  .grp:last-of-type{border-right:none;}
+  .grp .glabel{font-size:12px;font-weight:700;color:var(--ink);text-transform:uppercase;letter-spacing:.5px;}
+  .toggle{display:flex;flex-direction:column;align-items:center;gap:5px;}
+  .toggle span{font-size:12.5px;font-weight:600;color:var(--ink);}
+  .bit{width:52px;height:46px;border:2px solid var(--navyLt);border-radius:9px;background:#fff;font-family:'Courier New',monospace;font-size:22px;font-weight:700;color:var(--navy);cursor:pointer;transition:.12s;}
+  .bit.on{background:var(--navy);color:var(--off);border-color:var(--navy);}
+  .bit.sel{border-color:var(--gold);color:var(--green);}
+  .bit.sel.on{background:var(--gold);color:var(--navy);border-color:var(--gold);}
+  button.send{background:var(--green);color:#fff;border:none;padding:12px 24px;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;}
+  button.send:hover{background:var(--greenLt);}
+  .liveout{margin-left:auto;font-family:'Courier New',monospace;font-size:15px;color:var(--navy);}
+  .liveout b{color:var(--green);font-size:18px;}
+
+  table.tt{border-collapse:collapse;font-family:'Courier New',monospace;font-size:14px;margin-top:4px;}
+  table.tt th{background:var(--navy);color:var(--off);padding:7px 12px;font-weight:600;}
+  table.tt th.sel{background:var(--gold);color:var(--navy);}
+  table.tt th.out{background:var(--green);}
+  table.tt td{border:1px solid var(--line);padding:6px 12px;text-align:center;}
+  table.tt td.routed{color:var(--green);font-weight:700;background:#e3f0e2;}
+  table.tt tr.live td{background:var(--goldSoft);}
+  table.tt tr.live td.routed{background:#d5ead2;}
+
+  /* SVG signal styles */
+  .wire{stroke:#7f8676;stroke-width:3;fill:none;}
+  .wire.hot{stroke:var(--gold);stroke-width:5;filter:drop-shadow(0 0 4px rgba(249,115,22,.85));}
+  .wire.outhot{stroke:var(--green);stroke-width:5;filter:drop-shadow(0 0 4px rgba(194,65,12,.7));}
+  .muxbody{fill:var(--navy);}
+  .muxbody.lit{fill:var(--navyLt);}
+  .muxtxt{fill:var(--off);font-family:'Cambria',serif;font-weight:700;}
+  .pinlabel{font-family:'Aptos Display','Segoe UI',Aptos,Arial,sans-serif;font-size:14px;}
+  .node{fill:#fff;stroke:#7f8676;stroke-width:2;}
+  .node.hot{fill:var(--gold);stroke:var(--gold);}
+  .nodetxt{font-family:'Courier New',monospace;font-size:13px;fill:var(--ink);font-weight:700;}
+  .nodetxt.lit{fill:#fff;}
+  /* LED */
+  .led-glass{fill:#e6e2f2;stroke:#b7aede;stroke-width:1.5;transition:fill .3s;}
+  .led-glass.on{fill:var(--gold);stroke:#c2410c;filter:drop-shadow(0 0 10px rgba(249,115,22,.95));}
+  .led-base{fill:#8f8aa8;}
+  .led-ray{stroke:var(--gold);stroke-width:2.5;opacity:0;transition:opacity .3s;stroke-linecap:round;}
+  .ledgroup.on .led-ray{opacity:.9;}
+  .led-filament{stroke:#c2410c;stroke-width:1.2;fill:none;opacity:.5;}
+  .ledgroup.on .led-filament{opacity:1;stroke:#9a3412;}
+
+  .note{font-size:12.5px;color:#5c6653;margin-top:8px;}
+  footer{text-align:center;color:#7b8272;font-size:13px;margin-top:22px;}
+
+  .backlink{display:inline-flex;align-items:center;gap:7px;margin-bottom:14px;padding:8px 16px;
+    background:rgba(255,255,255,.9);border:1px solid rgba(0,0,0,.10);border-radius:9px;
+    color:#0E3A40;text-decoration:none;font-size:14px;font-weight:600;transition:.15s;}
+  .backlink:hover{background:#fff;transform:translateX(-2px);box-shadow:0 2px 8px rgba(0,0,0,.09);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="backlink" href="index.html">&#8592; All Tools</a>
+  <header>
+    <h1>Multiplexers (MUX)</h1>
+    <p>2×1 and 4×1 multiplexers. A MUX routes one selected data input to the single output. Set the inputs, then watch the chosen line travel through to the output bulb.</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('m2',this)">2×1 Multiplexer</button>
+    <button class="tab" onclick="showTab('m4',this)">4×1 Multiplexer</button>
+  </div>
+
+  <div class="panelbox" id="panel"></div>
+
+  <footer>Akula Mallaiah — Electronics Education</footer>
+</div>
+
+<script>
+// ---------- MUX definitions ----------
+const defs={
+  m2:{ title:'2×1 Multiplexer', nData:2, selLines:['S'],
+    def:'A 2-to-1 multiplexer has <b>2 data inputs</b> (I0, I1), <b>1 select line</b> (S) and <b>1 output</b> (Y). The select value chooses which data input is connected to the output: S=0 → Y=I0, S=1 → Y=I1.',
+    eq:'Y = S′·I0 + S·I1',
+    // given select bits array -> data index
+    selToIdx:(s)=> s[0]
+  },
+  m4:{ title:'4×1 Multiplexer', nData:4, selLines:['S1','S0'],
+    def:'A 4-to-1 multiplexer has <b>4 data inputs</b> (I0–I3), <b>2 select lines</b> (S1, S0 with S1 = MSB) and <b>1 output</b> (Y). The 2-bit select code picks one of the four inputs and routes it to Y.',
+    eq:'Y = S1′S0′·I0 + S1′S0·I1 + S1S0′·I2 + S1S0·I3',
+    selToIdx:(s)=> (s[0]<<1)|s[1]
+  }
+};
+
+let current='m2';
+let state={}; // I0.., S..
+
+function showTab(key,btn){
+  // BUG FIX: a running animation holds an interval whose steps reference SVG nodes
+  // that render() is about to destroy. Cancel it before rebuilding the panel.
+  stopAnim();
+  current=key;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  initState();
+  render();
+}
+function stopAnim(){ if(animTimer){ clearInterval(animTimer); animTimer=null; } }
+function initState(){
+  state={};
+  const d=defs[current];
+  for(let i=0;i<d.nData;i++) state['I'+i]=(i===0?1:0);
+  d.selLines.forEach(s=>state[s]=0);
+}
+function flip(v){ state[v]=state[v]?0:1; render(); }
+
+// selected index + output value
+function muxResult(){
+  const d=defs[current];
+  let sbits=d.selLines.map(s=>state[s]);
+  let idx=d.selToIdx(sbits);
+  let y=state['I'+idx];
+  return {idx,y,sbits};
+}
+
+function render(){
+  const d=defs[current];
+  const {idx,y}=muxResult();
+
+  // truth table: select combo -> Y = I_idx
+  let selHdr=d.selLines.map(s=>`<th class="sel">${s}</th>`).join('');
+  let rows='';
+  let combos=1<<d.selLines.length;
+  for(let v=0; v<combos; v++){
+    let sbits=[]; for(let b=d.selLines.length-1;b>=0;b--) sbits.push((v>>b)&1);
+    let i=d.selToIdx(sbits);
+    let selTds=sbits.map(x=>`<td>${x}</td>`).join('');
+    rows+=`<tr data-key="${sbits.join('')}">${selTds}<td class="routed">I${i}</td></tr>`;
+  }
+
+  // controls: data group + select group
+  let dataToggles='';
+  for(let i=0;i<d.nData;i++){
+    dataToggles+=`<div class="toggle"><span>I${i}</span>
+      <button class="bit ${state['I'+i]?'on':''}" onclick="flip('I${i}')">${state['I'+i]}</button></div>`;
+  }
+  let selToggles=d.selLines.map(s=>`<div class="toggle"><span>${s}${s===d.selLines[0]&&d.selLines.length>1?' (MSB)':''}</span>
+    <button class="bit sel ${state[s]?'on':''}" onclick="flip('${s}')">${state[s]}</button></div>`).join('');
+
+  document.getElementById('panel').innerHTML=`
+    <h2 class="title">${d.title}</h2>
+    <div class="def">${d.def}</div>
+    <div class="sec">Logic Equation</div>
+    <div class="eqbox"><b>Y</b> = ${d.eq.replace('Y = ','')}</div>
+    <div class="sec">Block Diagram &amp; Signal Flow</div>
+    <div class="diagram">${svgMux(current)}</div>
+    <div class="ctrlbar">
+      <div class="grp"><span class="glabel">Data</span>${dataToggles}</div>
+      <div class="grp"><span class="glabel">Select</span>${selToggles}</div>
+      <button class="send" onclick="sendSignal()">▶ Send signal</button>
+      <div class="liveout" id="liveout"></div>
+    </div>
+    <div class="sec">Function Table</div>
+    <table class="tt"><thead><tr>${selHdr}<th class="out">Y</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="note">The select code chooses which data input is routed to Y. The output bulb turns ON only when the selected input is 1.</div>`;
+  updateLive();
+}
+
+// ---------- LED helper ----------
+function ledBulb(id,cx,cy,r){
+  let rays='';
+  for(let a=0;a<8;a++){ let ang=a*Math.PI/4;
+    let x1=cx+Math.cos(ang)*(r+3),y1=cy+Math.sin(ang)*(r+3);
+    let x2=cx+Math.cos(ang)*(r+8),y2=cy+Math.sin(ang)*(r+8);
+    rays+=`<line class="led-ray" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; }
+  return `<g class="ledgroup" id="${id}">
+    <rect class="led-base" x="${cx-r*0.5}" y="${cy+r*0.75}" width="${r}" height="${r*0.5}" rx="1.5"/>
+    ${rays}
+    <circle class="led-glass" id="${id}_glass" cx="${cx}" cy="${cy}" r="${r}"/>
+    <path class="led-filament" d="M${cx-r*0.4} ${cy+r*0.2} L${cx} ${cy-r*0.3} L${cx+r*0.4} ${cy+r*0.2}"/></g>`;
+}
+function setLed(id,on){
+  let g=document.getElementById(id); if(g) g.classList.toggle('on',on);
+  let gl=document.getElementById(id+'_glass'); if(gl) gl.classList.toggle('on',on);
+}
+
+// ---------- SVG builder ----------
+function svgMux(key){
+  const d=defs[key];
+  const nData=d.nData;
+  const W=720;
+  const inGap=64;
+  const topY=60;
+  const boxTop=topY, boxH=nData*inGap, boxBottom=boxTop+boxH;
+  const H=boxBottom+120;
+  // trapezoid MUX shape
+  const bx=300, bwTop=140, bwBot=90;
+  const midY=boxTop+boxH/2;
+  const trapTop=boxTop, trapBot=boxBottom;
+  // data inputs on left
+  let s=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  const leftX=60, enterX=bx;
+  for(let i=0;i<nData;i++){
+    let y=boxTop+inGap*(i+0.5);
+    s+=`<path id="dw_${key}_${i}" class="wire" d="M${leftX} ${y} H ${enterX}"/>`;
+    s+=`<circle id="dn_${key}_${i}" class="node" cx="${leftX}" cy="${y}" r="10"/>`;
+    s+=`<text class="nodetxt" id="dnt_${key}_${i}" x="${leftX}" y="${y+4}" text-anchor="middle">${state['I'+i]}</text>`;
+    s+=`<text class="pinlabel" x="${leftX+18}" y="${y-10}" fill="#312E81">I${i}</text>`;
+  }
+  // MUX trapezoid (wider at input side)
+  let x1=bx, x2=bx+bwTop;
+  let taper=(bwTop-bwBot)/2;
+  s+=`<polygon id="mux_${key}" class="muxbody" points="${x1},${trapTop} ${x2},${trapTop+taper*0} ${x2},${trapBot} ${x1},${trapBot}" 
+      style="display:none"/>`;
+  // Use a proper trapezoid: top-left, top-right narrower going down. Draw manually:
+  let TLx=bx, TLy=trapTop, TRx=bx+bwTop, TRy=trapTop+ (bwTop-bwBot); // not ideal
+  // Simpler clean trapezoid: left edge full height, right edge shorter, centered
+  let leftTop=trapTop, leftBot=trapBot;
+  let rightTop=trapTop+taper, rightBot=trapBot-taper;
+  s=s.replace(/<polygon id="mux_[^]*?\/>/,''); // remove placeholder
+  s+=`<polygon id="mux_${key}" class="muxbody" points="${bx},${leftTop} ${bx+bwTop},${rightTop} ${bx+bwTop},${rightBot} ${bx},${leftBot}"/>`;
+  s+=`<text class="muxtxt" x="${bx+bwTop/2}" y="${midY-6}" text-anchor="middle" font-size="20">${nData} : 1</text>`;
+  s+=`<text class="muxtxt" x="${bx+bwTop/2}" y="${midY+16}" text-anchor="middle" font-size="13">MUX</text>`;
+  // output on right
+  const outX=bx+bwTop;
+  s+=`<path id="outw_${key}" class="wire" d="M${outX} ${midY} H ${outX+160}"/>`;
+  s+=`<text class="pinlabel" x="${outX+90}" y="${midY-10}" fill="#312E81">Y</text>`;
+  s+=ledBulb(`led_${key}`, outX+180, midY, 13);
+  s+=`<text class="nodetxt" id="outnt_${key}" x="${outX+180}" y="${midY+34}" text-anchor="middle" font-size="12">0</text>`;
+  // select lines from bottom
+  const selN=d.selLines.length;
+  const selSpacing=bwTop/(selN+1);
+  d.selLines.forEach((sl,i)=>{
+    let sx=bx+selSpacing*(i+1);
+    let sy=trapBot+ ( (i% (selN)) ); // base
+    let bottomY=H-40;
+    s+=`<path id="sw_${key}_${sl}" class="wire" d="M${sx} ${bottomY} V ${trapBot- taper*0 - 2}"/>`;
+    s+=`<circle id="sn_${key}_${sl}" class="node" cx="${sx}" cy="${bottomY}" r="10"/>`;
+    s+=`<text class="nodetxt" id="snt_${key}_${sl}" x="${sx}" y="${bottomY+4}" text-anchor="middle">${state[sl]}</text>`;
+    s+=`<text class="pinlabel" x="${sx-8}" y="${bottomY+26}" fill="#C2410C">${sl}</text>`;
+  });
+  s+=`</svg>`;
+  return s;
+}
+
+// ---------- live sync (instant) ----------
+function updateLive(){
+  const d=defs[current], key=current;
+  const {idx,y,sbits}=muxResult();
+  // data node values
+  for(let i=0;i<d.nData;i++){ let t=document.getElementById(`dnt_${key}_${i}`); if(t)t.textContent=state['I'+i]; }
+  d.selLines.forEach(sl=>{ let t=document.getElementById(`snt_${key}_${sl}`); if(t)t.textContent=state[sl]; });
+  // output bulb reflects selected input value
+  setLed(`led_${key}`, y===1);
+  let ont=document.getElementById(`outnt_${key}`); if(ont){ ont.textContent=y; ont.classList.toggle('lit',y===1); }
+  let ow=document.getElementById(`outw_${key}`); if(ow) ow.classList.toggle('outhot', y===1);
+  // live text + row highlight
+  let el=document.getElementById('liveout');
+  if(el) el.innerHTML=`Select → routes <b>I${idx}</b> · Y = <b>${y}</b> ${y===1?'💡':''}`;
+  highlightRow();
+}
+function highlightRow(){
+  const d=defs[current];
+  let key=d.selLines.map(s=>state[s]).join('');
+  document.querySelectorAll('table.tt tbody tr').forEach(tr=>tr.classList.toggle('live',tr.dataset.key===key));
+}
+
+// ---------- animation ----------
+let animTimer=null;
+function clearFlow(){
+  const d=defs[current], key=current;
+  for(let i=0;i<d.nData;i++){
+    let w=document.getElementById(`dw_${key}_${i}`); if(w)w.classList.remove('hot');
+    let n=document.getElementById(`dn_${key}_${i}`); if(n)n.classList.remove('hot');
+    let t=document.getElementById(`dnt_${key}_${i}`); if(t)t.classList.remove('lit');
+  }
+  d.selLines.forEach(sl=>{
+    let w=document.getElementById(`sw_${key}_${sl}`); if(w)w.classList.remove('hot');
+    let n=document.getElementById(`sn_${key}_${sl}`); if(n)n.classList.remove('hot');
+    let t=document.getElementById(`snt_${key}_${sl}`); if(t)t.classList.remove('lit');
+  });
+  let mux=document.getElementById(`mux_${key}`); if(mux)mux.classList.remove('lit');
+  let ow=document.getElementById(`outw_${key}`); if(ow)ow.classList.remove('outhot');
+  setLed(`led_${key}`, false);
+}
+function sendSignal(){
+  const d=defs[current], key=current;
+  clearFlow();
+  const {idx,y,sbits}=muxResult();
+  const seq=[];
+  const hit=(id,cls)=>{ const e=document.getElementById(id); if(e) e.classList.add(cls); };
+  // 1: light select lines
+  seq.push(()=>{
+    d.selLines.forEach(sl=>{
+      hit(`sw_${key}_${sl}`,'hot');
+      hit(`sn_${key}_${sl}`,'hot');
+      hit(`snt_${key}_${sl}`,'lit');
+    });
+  });
+  // 2: light the SELECTED data line entering the mux
+  seq.push(()=>{
+    hit(`dw_${key}_${idx}`,'hot');
+    hit(`dn_${key}_${idx}`,'hot');
+    hit(`dnt_${key}_${idx}`,'lit');
+    hit(`mux_${key}`,'lit');
+  });
+  // 3: route to output; bulb ON only if selected value is 1
+  seq.push(()=>{
+    let ow=document.getElementById(`outw_${key}`);
+    let ont=document.getElementById(`outnt_${key}`);
+    if(!ow||!ont) return;
+    ont.textContent=y;
+    if(y===1){ ow.classList.add('outhot'); setLed(`led_${key}`,true); ont.classList.add('lit'); }
+    else { ow.classList.remove('outhot'); setLed(`led_${key}`,false); ont.classList.remove('lit'); }
+  });
+  runSeq(seq);
+  highlightRow();
+}
+function runSeq(seq){
+  let i=0;
+  if(animTimer) clearInterval(animTimer);
+  animTimer=setInterval(()=>{ if(i>=seq.length){clearInterval(animTimer);return;} seq[i](); i++; }, 600);
+}
+
+// init
+initState(); render();
+</script>
+</body>
+</html>

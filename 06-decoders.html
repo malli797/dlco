@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Decoders — 2×4, 3×8, 4×16 & Cascade</title>
+<style>
+  :root{
+    --navy:#0B1849; --green:#124D1C; --gold:#E4B028; --off:#EBEDE3;
+    --navyLt:#26346b; --greenLt:#2f7a3a; --goldSoft:#FBF1D6; --ink:#1a2036;
+    --paper:#F6F7F1; --line:#c9cdbe;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Aptos Display','Segoe UI',Aptos,Arial,sans-serif;background:var(--off);color:#333a30;line-height:1.55;padding:16px;}
+  .wrap{max-width:1040px;margin:0 auto;}
+  header{background:linear-gradient(135deg,var(--navy),var(--green));color:var(--off);border-radius:14px;padding:26px 24px;box-shadow:0 6px 20px rgba(11,24,73,.30);}
+  header h1{font-family:'Cambria',Georgia,serif;font-size:28px;font-weight:700;}
+  header p{opacity:.92;margin-top:6px;font-size:15.5px;font-family:'Aptos Display','Segoe UI',Aptos,Arial,sans-serif;}
+
+  .tabs{display:flex;gap:6px;margin-top:20px;flex-wrap:wrap;}
+  .tab{flex:1;min-width:160px;padding:13px 8px;text-align:center;background:#d9dccd;color:var(--ink);border-radius:12px 12px 0 0;cursor:pointer;font-weight:600;font-size:14px;border:none;}
+  .tab.active{background:#fff;color:var(--navy);box-shadow:0 -3px 8px rgba(11,24,73,.08);}
+  .panelbox{background:#fff;border-radius:0 0 14px 14px;padding:24px;box-shadow:0 3px 12px rgba(11,24,73,.10);}
+
+  h2.title{font-family:'Cambria',Georgia,serif;color:var(--navy);font-size:22px;margin-bottom:4px;}
+  .def{background:var(--goldSoft);border-left:5px solid var(--gold);border-radius:8px;padding:10px 14px;font-size:15px;margin:10px 0 16px;}
+  .sec{font-family:'Aptos Display','Segoe UI',Aptos,Arial,sans-serif;font-weight:700;color:var(--green);font-size:14px;text-transform:uppercase;letter-spacing:.7px;margin:20px 0 10px;}
+
+  .diagram{background:var(--paper);border-radius:12px;padding:10px;overflow-x:auto;text-align:center;}
+  svg{max-width:100%;height:auto;}
+
+  .ctrlbar{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:16px;background:var(--paper);border-radius:12px;padding:16px;}
+  .toggle{display:flex;flex-direction:column;align-items:center;gap:6px;}
+  .toggle span{font-size:13px;font-weight:600;color:var(--ink);}
+  .bit{width:58px;height:50px;border:2px solid var(--navyLt);border-radius:10px;background:#fff;font-family:'Courier New',monospace;font-size:24px;font-weight:700;color:var(--navy);cursor:pointer;transition:.12s;}
+  .bit.on{background:var(--navy);color:var(--off);border-color:var(--navy);}
+  .bit.en{border-color:var(--gold);color:var(--green);}
+  .bit.en.on{background:var(--gold);color:var(--navy);border-color:var(--gold);}
+  button.send{background:var(--green);color:#fff;border:none;padding:12px 24px;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;}
+  button.send:hover{background:var(--greenLt);}
+  .liveout{margin-left:auto;font-family:'Courier New',monospace;font-size:15px;color:var(--navy);}
+  .liveout b{color:var(--green);font-size:18px;}
+
+  table.tt{border-collapse:collapse;font-family:'Courier New',monospace;font-size:13.5px;margin-top:4px;}
+  table.tt th{background:var(--navy);color:var(--off);padding:6px 9px;font-weight:600;}
+  table.tt th.en{background:var(--gold);color:var(--navy);}
+  table.tt th.out{background:var(--green);}
+  table.tt td{border:1px solid var(--line);padding:5px 9px;text-align:center;}
+  table.tt td.o1{color:var(--green);font-weight:700;background:#e3f0e2;}
+  table.tt td.o0{color:#9aa08e;}
+  table.tt tr.live td{background:var(--goldSoft);}
+  table.tt tr.live td.o1{background:#d5ead2;}
+  .ttwrap{overflow-x:auto;}
+
+  /* SVG signal styles */
+  .wire{stroke:#7f8676;stroke-width:3;fill:none;}
+  .wire.hot{stroke:var(--gold);stroke-width:5;filter:drop-shadow(0 0 4px rgba(228,176,40,.8));}
+  .wire.outhot{stroke:var(--green);stroke-width:5;filter:drop-shadow(0 0 4px rgba(18,77,28,.7));}
+  .box{fill:var(--navy);}
+  .box.lit{fill:var(--navyLt);}
+  .boxtxt{fill:var(--off);font-family:'Cambria',serif;font-weight:700;}
+  .pinlabel{font-family:'Aptos Display','Segoe UI',Aptos,Arial,sans-serif;font-size:14px;}
+  .node{fill:#fff;stroke:#7f8676;stroke-width:2;}
+  .node.hot{fill:var(--gold);stroke:var(--gold);}
+  .node.outhot{fill:var(--green);stroke:var(--green);}
+  .nodetxt{font-family:'Courier New',monospace;font-size:13px;fill:var(--ink);font-weight:700;}
+  .nodetxt.lit{fill:#fff;}
+  .note{font-size:12.5px;color:#5c6653;margin-top:8px;}
+  /* LED bulbs */
+  .led-glass{fill:#dfe3d6;stroke:#9aa08e;stroke-width:1.5;transition:fill .3s;}
+  .led-glass.on{fill:var(--gold);stroke:#b98d16;filter:drop-shadow(0 0 8px rgba(228,176,40,.95));}
+  .led-base{fill:#8a8f7f;}
+  .led-ray{stroke:var(--gold);stroke-width:2.5;opacity:0;transition:opacity .3s;stroke-linecap:round;}
+  .ledgroup.on .led-ray{opacity:.9;}
+  .led-filament{stroke:#b98d16;stroke-width:1.2;fill:none;opacity:.5;}
+  .ledgroup.on .led-filament{opacity:1;stroke:#7a5c0e;}
+  footer{text-align:center;color:#7b8272;font-size:13px;margin-top:22px;}
+
+  .backlink{display:inline-flex;align-items:center;gap:7px;margin-bottom:14px;padding:8px 16px;
+    background:rgba(255,255,255,.9);border:1px solid rgba(0,0,0,.10);border-radius:9px;
+    color:#0E3A40;text-decoration:none;font-size:14px;font-weight:600;transition:.15s;}
+  .backlink:hover{background:#fff;transform:translateX(-2px);box-shadow:0 2px 8px rgba(0,0,0,.09);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="backlink" href="index.html">&#8592; All Tools</a>
+  <header>
+    <h1>Decoders</h1>
+    <p>2×4, 3×8, 4×16 and a 4×16 built from two 3×8 decoders. Set the inputs, then watch the signal travel to the one active output.</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('d24',this)">2×4 Decoder</button>
+    <button class="tab" onclick="showTab('d38',this)">3×8 Decoder</button>
+    <button class="tab" onclick="showTab('d416',this)">4×16 Decoder</button>
+    <button class="tab" onclick="showTab('casc',this)">4×16 from two 3×8</button>
+  </div>
+
+  <div class="panelbox" id="panel"></div>
+
+  <footer>Akula Mallaiah — Electronics Education</footer>
+</div>
+
+<script>
+// ============ decoder logic ============
+// n-to-2^n. Active-high enable E. Output Dk=1 iff E=1 and input index == k.
+function decode(n, inputBits, E){
+  let out=new Array(1<<n).fill(0);
+  if(E===1){ let idx=0; for(let b=0;b<n;b++) idx=(idx<<1)|inputBits[b]; out[idx]=1; }
+  return out;
+}
+
+const defs={
+  d24:{n:2, title:'2×4 Decoder',
+    def:'A 2-to-4 decoder has <b>2 select inputs</b> (A1, A0) and <b>4 outputs</b> (D0–D3). For each input combination exactly one output goes HIGH — a “one-hot” output. An <b>enable E</b> switches the whole decoder on (E=1) or off (E=0).',
+    inLabels:['A1','A0']},
+  d38:{n:3, title:'3×8 Decoder',
+    def:'A 3-to-8 decoder has <b>3 select inputs</b> (A2, A1, A0) and <b>8 outputs</b> (D0–D7). The binary value on the inputs selects which single output line is HIGH.',
+    inLabels:['A2','A1','A0']},
+  d416:{n:4, title:'4×16 Decoder',
+    def:'A 4-to-16 decoder has <b>4 select inputs</b> (A3, A2, A1, A0) and <b>16 outputs</b> (D0–D15). The 4-bit input (A3 = MSB) picks one of sixteen output lines.',
+    inLabels:['A3','A2','A1','A0']}
+};
+
+let current='d24';
+let state={}; // inputs + E
+
+function showTab(key,btn){
+  // BUG FIX: a running animation holds an interval whose steps reference SVG nodes
+  // that render() is about to destroy. Cancel it before rebuilding the panel.
+  stopAnim();
+  current=key;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  initState();
+  render();
+}
+function stopAnim(){ if(animTimer){ clearInterval(animTimer); animTimer=null; } }
+function initState(){
+  state={E:1};
+  if(current==='casc'){ ['A3','A2','A1','A0'].forEach(v=>state[v]=0); }
+  else { defs[current].inLabels.forEach(v=>state[v]=0); }
+}
+function flip(v){ state[v]=state[v]?0:1; render(); }
+
+function render(){
+  if(current==='casc'){ renderCascade(); return; }
+  const d=defs[current];
+  const n=d.n, outN=1<<n;
+
+  // truth table
+  let inHdr=d.inLabels.map(l=>`<th>${l}</th>`).join('');
+  let outHdr=''; for(let k=0;k<outN;k++) outHdr+=`<th class="out">D${k}</th>`;
+  let rows='';
+  // enable off row
+  rows+=`<tr data-key="off"><td class="en0">0</td>${d.inLabels.map(()=>'<td>×</td>').join('')}${Array(outN).fill('<td class="o0">0</td>').join('')}</tr>`;
+  for(let v=0; v<outN; v++){
+    let bits=[]; for(let b=n-1;b>=0;b--) bits.push((v>>b)&1);
+    let out=decode(n,bits,1);
+    let inTds=bits.map(x=>`<td>${x}</td>`).join('');
+    let outTds=out.map(o=>`<td class="${o?'o1':'o0'}">${o}</td>`).join('');
+    rows+=`<tr data-key="${bits.join('')}"><td>1</td>${inTds}${outTds}</tr>`;
+  }
+
+  // controls
+  let toggles=d.inLabels.map(l=>`<div class="toggle"><span>${l}</span>
+    <button class="bit ${state[l]?'on':''}" onclick="flip('${l}')">${state[l]}</button></div>`).join('');
+  let enToggle=`<div class="toggle"><span>E (enable)</span>
+    <button class="bit en ${state.E?'on':''}" onclick="flip('E')">${state.E}</button></div>`;
+
+  document.getElementById('panel').innerHTML=`
+    <h2 class="title">${d.title}</h2>
+    <div class="def">${d.def}</div>
+    <div class="sec">Block Diagram &amp; Signal Flow</div>
+    <div class="diagram">${svgDecoder(current,n)}</div>
+    <div class="ctrlbar">${toggles}${enToggle}
+      <button class="send" onclick="animate()">▶ Send signal</button>
+      <div class="liveout" id="liveout"></div></div>
+    <div class="sec">Truth Table</div>
+    <div class="ttwrap"><table class="tt"><thead><tr><th class="en">E</th>${inHdr}${outHdr}</tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="note">× = don't care. When E = 0 all outputs are 0. When E = 1, exactly one output (the selected minterm) is HIGH.</div>`;
+  updateLive();
+}
+
+// ============ LED bulb helper ============
+// returns an SVG group for a bulb centered at (cx,cy) with given id and radius
+function ledBulb(id, cx, cy, r){
+  let rays='';
+  for(let a=0;a<8;a++){
+    let ang=a*Math.PI/4;
+    let x1=cx+Math.cos(ang)*(r+3), y1=cy+Math.sin(ang)*(r+3);
+    let x2=cx+Math.cos(ang)*(r+8), y2=cy+Math.sin(ang)*(r+8);
+    rays+=`<line class="led-ray" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  }
+  return `<g class="ledgroup" id="${id}">
+    <rect class="led-base" x="${cx-r*0.5}" y="${cy+r*0.75}" width="${r}" height="${r*0.5}" rx="1.5"/>
+    ${rays}
+    <circle class="led-glass" id="${id}_glass" cx="${cx}" cy="${cy}" r="${r}"/>
+    <path class="led-filament" d="M${cx-r*0.4} ${cy+r*0.2} L${cx} ${cy-r*0.3} L${cx+r*0.4} ${cy+r*0.2}"/>
+  </g>`;
+}
+function setLed(id,on){
+  let g=document.getElementById(id); if(!g) return;
+  g.classList.toggle('on',on);
+  let glass=document.getElementById(id+'_glass'); if(glass) glass.classList.toggle('on',on);
+}
+
+// ============ SVG builder for single decoder ============
+function svgDecoder(key,n){
+  const outN=1<<n;
+  const inLabels=defs[key].inLabels;
+  const W=760, rowH=Math.max(26, Math.min(34, 300/outN));
+  const boxTop=40, boxH=outN*rowH, H=Math.max(boxH+80, 180);
+  const boxX=250, boxW=170, boxBottom=boxTop+boxH;
+  let s=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  // input wires (left)
+  const nIn=n+1; // +enable
+  const inGap=boxH/(nIn+1);
+  const allIn=[...inLabels,'E'];
+  allIn.forEach((lbl,i)=>{
+    let y=boxTop+inGap*(i+1);
+    let isEn=(lbl==='E');
+    s+=`<path id="inw_${key}_${lbl}" class="wire" d="M40 ${y} H ${boxX}"/>`;
+    s+=`<circle id="innode_${key}_${lbl}" class="node" cx="40" cy="${y}" r="9"/>`;
+    s+=`<text class="nodetxt" x="40" y="${y+4}" text-anchor="middle" id="innt_${key}_${lbl}">${state[lbl]}</text>`;
+    s+=`<text class="pinlabel" x="58" y="${y-12}" fill="${isEn?'#124D1C':'#0B1849'}">${lbl}${lbl===inLabels[0]&&lbl!=='E'?' (MSB)':''}</text>`;
+  });
+  // box
+  s+=`<rect id="box_${key}" class="box" x="${boxX}" y="${boxTop}" width="${boxW}" height="${boxH}" rx="10"/>`;
+  s+=`<text class="boxtxt" x="${boxX+boxW/2}" y="${boxTop+boxH/2-6}" text-anchor="middle" font-size="22">${n} : ${outN}</text>`;
+  s+=`<text class="boxtxt" x="${boxX+boxW/2}" y="${boxTop+boxH/2+18}" text-anchor="middle" font-size="15">DECODER</text>`;
+  // output wires (right) + LED bulb
+  const outX=boxX+boxW;
+  const ledR=Math.max(7, Math.min(11, rowH*0.32));
+  for(let k=0;k<outN;k++){
+    let y=boxTop+rowH*(k+0.5);
+    s+=`<path id="outw_${key}_${k}" class="wire" d="M${outX} ${y} H ${outX+120}"/>`;
+    s+=`<text class="pinlabel" x="${outX+70}" y="${y-8}" fill="#0B1849" font-size="12">D${k}</text>`;
+    s+=ledBulb(`led_${key}_${k}`, outX+140, y, ledR);
+    // BUG FIX: the digit used to sit ledR+22 px BELOW the bulb, which for the 4x16
+    // (row pitch 26 px) landed on top of the next LED. Place it beside the bulb instead.
+    s+=`<text class="nodetxt" id="outnt_${key}_${k}" x="${outX+140+ledR+14}" y="${y+4}" text-anchor="middle" font-size="11">0</text>`;
+  }
+  s+=`</svg>`;
+  return s;
+}
+
+// ============ animation ============
+let animTimer=null;
+function clearAnim(key,n){
+  const outN=1<<n;
+  const allIn=[...defs[key].inLabels,'E'];
+  allIn.forEach(l=>{
+    let w=document.getElementById(`inw_${key}_${l}`); if(w)w.classList.remove('hot');
+    let nd=document.getElementById(`innode_${key}_${l}`); if(nd)nd.classList.remove('hot');
+    let t=document.getElementById(`innt_${key}_${l}`); if(t)t.classList.remove('lit');
+  });
+  for(let k=0;k<outN;k++){
+    let w=document.getElementById(`outw_${key}_${k}`); if(w)w.classList.remove('outhot');
+    setLed(`led_${key}_${k}`, false);
+    let t=document.getElementById(`outnt_${key}_${k}`); if(t){ t.textContent='0'; t.classList.remove('lit'); }
+  }
+  let box=document.getElementById(`box_${key}`); if(box)box.classList.remove('lit');
+}
+function animate(){
+  const key=current;
+  if(key==='casc'){ animateCascade(); return; }
+  const n=defs[key].n, outN=1<<n;
+  clearAnim(key,n);
+  // update input node values
+  const allIn=[...defs[key].inLabels,'E'];
+  allIn.forEach(l=>{ let t=document.getElementById(`innt_${key}_${l}`); if(t)t.textContent=state[l]; });
+
+  let bits=defs[key].inLabels.map(l=>state[l]);
+  let out=decode(n,bits,state.E);
+  let activeK=out.indexOf(1);
+
+  // Step 1: light input wires that are '1' (and enable)
+  let step=0;
+  const seq=[];
+  const hit=(id,cls)=>{ const e=document.getElementById(id); if(e) e.classList.add(cls); };
+  allIn.forEach(l=>{ if(state[l]===1) seq.push(()=>{ hit(`inw_${key}_${l}`,'hot');
+    hit(`innode_${key}_${l}`,'hot');
+    hit(`innt_${key}_${l}`,'lit'); }); });
+  // Step 2: light box
+  seq.push(()=>{ hit(`box_${key}`,'lit'); });
+  // Step 3: light active output wire + turn ON the LED bulb
+  seq.push(()=>{
+    if(activeK>=0){
+      hit(`outw_${key}_${activeK}`,'outhot');
+      setLed(`led_${key}_${activeK}`, true);
+      let t=document.getElementById(`outnt_${key}_${activeK}`); if(t){ t.textContent='1'; t.classList.add('lit'); }
+    }
+  });
+  runSeq(seq);
+  highlightRow(key);
+  updateLive();
+}
+function runSeq(seq){
+  let i=0;
+  if(animTimer) clearInterval(animTimer);
+  animTimer=setInterval(()=>{
+    if(i>=seq.length){ clearInterval(animTimer); return; }
+    seq[i](); i++;
+  }, 550);
+}
+function highlightRow(key){
+  let bits=defs[key].inLabels.map(l=>state[l]);
+  let rowKey=state.E===0?'off':bits.join('');
+  document.querySelectorAll('table.tt tbody tr').forEach(tr=>tr.classList.toggle('live',tr.dataset.key===rowKey));
+}
+function updateLive(){
+  if(current==='casc') return;
+  const key=current, n=defs[key].n, outN=1<<n;
+  let bits=defs[key].inLabels.map(l=>state[l]);
+  let out=decode(n,bits,state.E);
+  let k=out.indexOf(1);
+  // sync every LED + output digit to current state (instant, no animation)
+  for(let j=0;j<outN;j++){
+    setLed(`led_${key}_${j}`, out[j]===1);
+    let t=document.getElementById(`outnt_${key}_${j}`);
+    if(t){ t.textContent=out[j]; t.classList.toggle('lit', out[j]===1); }
+    let w=document.getElementById(`outw_${key}_${j}`);
+    if(w) w.classList.toggle('outhot', out[j]===1);
+  }
+  let el=document.getElementById('liveout');
+  if(el) el.innerHTML = state.E===0? 'Enable = 0 → all LEDs OFF' : `Active output: <b>D${k} = 1</b> 💡`;
+  highlightRow(key);
+}
+
+// ============ CASCADE: 4x16 from two 3x8 ============
+function renderCascade(){
+  const inLabels=['A3','A2','A1','A0'];
+  // truth table (16 rows, E=1)
+  let outHdr=''; for(let k=0;k<16;k++) outHdr+=`<th class="out">D${k}</th>`;
+  let rows='';
+  rows+=`<tr data-key="off"><td>0</td>${inLabels.map(()=>'<td>×</td>').join('')}${Array(16).fill('<td class="o0">0</td>').join('')}</tr>`;
+  for(let v=0;v<16;v++){
+    let bits=[]; for(let b=3;b>=0;b--) bits.push((v>>b)&1);
+    let out=cascadeDecode(bits,1);
+    let inTds=bits.map(x=>`<td>${x}</td>`).join('');
+    let outTds=out.map(o=>`<td class="${o?'o1':'o0'}">${o}</td>`).join('');
+    rows+=`<tr data-key="${bits.join('')}"><td>1</td>${inTds}${outTds}</tr>`;
+  }
+  let toggles=inLabels.map(l=>`<div class="toggle"><span>${l}${l==='A3'?' (MSB)':''}</span>
+    <button class="bit ${state[l]?'on':''}" onclick="flip('${l}')">${state[l]}</button></div>`).join('');
+  let enToggle=`<div class="toggle"><span>E (enable)</span>
+    <button class="bit en ${state.E?'on':''}" onclick="flip('E')">${state.E}</button></div>`;
+
+  document.getElementById('panel').innerHTML=`
+    <h2 class="title">4×16 Decoder using two 3×8 Decoders</h2>
+    <div class="def">A 4×16 decoder can be built from <b>two 3×8 decoders</b>. The lower three inputs <b>A2 A1 A0</b> feed both decoders in parallel. The MSB <b>A3</b> chooses which decoder is active through the enable lines: when <b>A3 = 0</b> the top decoder is enabled (outputs D0–D7); when <b>A3 = 1</b> the bottom decoder is enabled (outputs D8–D15). A3 is inverted (A3′) before the top decoder’s enable.</div>
+    <div class="sec">Block Diagram &amp; Signal Flow</div>
+    <div class="diagram">${svgCascade()}</div>
+    <div class="ctrlbar">${toggles}${enToggle}
+      <button class="send" onclick="animate()">▶ Send signal</button>
+      <div class="liveout" id="liveout"></div></div>
+    <div class="sec">Truth Table</div>
+    <div class="ttwrap"><table class="tt"><thead><tr><th class="en">E</th>${inLabels.map(l=>`<th>${l}</th>`).join('')}${outHdr}</tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="note">A3 = MSB selects the decoder via enable. E is the overall enable feeding both decoders’ enable logic. Exactly one of the 16 outputs is HIGH when E = 1.</div>`;
+  updateLiveCascade();
+}
+function cascadeDecode(bits,E){
+  // bits=[A3,A2,A1,A0]. lower3=[A2,A1,A0]
+  let out=new Array(16).fill(0);
+  if(E!==1) return out;
+  let A3=bits[0];
+  let lower=[bits[1],bits[2],bits[3]];
+  let topEn = (A3===0)?1:0;   // A3' AND E
+  let botEn = (A3===1)?1:0;   // A3  AND E
+  let top=decode(3,lower,topEn);   // D0..D7
+  let bot=decode(3,lower,botEn);   // D8..D15
+  for(let k=0;k<8;k++){ out[k]=top[k]; out[k+8]=bot[k]; }
+  return out;
+}
+
+function svgCascade(){
+  const W=720,H=560;
+  let s=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  // shared inputs A2,A1,A0 on far left, A3 separate
+  const inX=30, busX=150;
+  const lower=['A2','A1','A0'];
+  // A3 line (top) with inverter node for enable path
+  // Draw shared lower inputs
+  lower.forEach((l,i)=>{
+    let y=250+i*40;
+    s+=`<path id="cinw_${l}" class="wire" d="M${inX} ${y} H ${busX}"/>`;
+    s+=`<circle id="cinnode_${l}" class="node" cx="${inX}" cy="${y}" r="9"/>`;
+    s+=`<text class="nodetxt" id="cinnt_${l}" x="${inX}" y="${y+4}" text-anchor="middle">${state[l]}</text>`;
+    s+=`<text class="pinlabel" x="${inX+16}" y="${y-12}" fill="#0B1849">${l}</text>`;
+    // branch up to top decoder and down to bottom decoder
+    s+=`<path id="cbrTop_${l}" class="wire" d="M${busX} ${y} V 120 H 300"/>`;
+    s+=`<path id="cbrBot_${l}" class="wire" d="M${busX} ${y} V 420 H 300"/>`;
+  });
+  // A3 input + enable routing
+  let a3y=470;
+  s+=`<path id="cinw_A3" class="wire" d="M${inX} ${a3y} H ${busX}"/>`;
+  s+=`<circle id="cinnode_A3" class="node" cx="${inX}" cy="${a3y}" r="9"/>`;
+  s+=`<text class="nodetxt" id="cinnt_A3" x="${inX}" y="${a3y+4}" text-anchor="middle">${state.A3}</text>`;
+  s+=`<text class="pinlabel" x="${inX+16}" y="${a3y-12}" fill="#124D1C">A3 (MSB)</text>`;
+  // A3 to top enable (through inverter bubble) and bottom enable direct
+  s+=`<path id="cenTop" class="wire" d="M${busX} ${a3y} V 200 H 250"/>`; // to top E after inverter
+  s+=`<circle id="invnode" class="node" cx="250" cy="200" r="11"/>`;
+  s+=`<text class="nodetxt" x="250" y="204" text-anchor="middle" font-size="11">A3′</text>`;
+  s+=`<path id="cenTop2" class="wire" d="M261 200 H 300"/>`;
+  s+=`<path id="cenBot" class="wire" d="M${busX} ${a3y} V 500 H 300"/>`;
+  // Top decoder box (D0-D7)
+  const bx=300,bw=150,topY=90,botY=380,bh=140;
+  s+=`<rect id="cbox_top" class="box" x="${bx}" y="${topY}" width="${bw}" height="${bh}" rx="10"/>`;
+  s+=`<text class="boxtxt" x="${bx+bw/2}" y="${topY+bh/2-8}" text-anchor="middle" font-size="18">3 : 8</text>`;
+  s+=`<text class="boxtxt" x="${bx+bw/2}" y="${topY+bh/2+12}" text-anchor="middle" font-size="12">DECODER (top)</text>`;
+  s+=`<text class="boxtxt" x="${bx+bw/2}" y="${topY+bh-8}" text-anchor="middle" font-size="10">EN = A3′·E</text>`;
+  // Bottom decoder box (D8-D15)
+  s+=`<rect id="cbox_bot" class="box" x="${bx}" y="${botY}" width="${bw}" height="${bh}" rx="10"/>`;
+  s+=`<text class="boxtxt" x="${bx+bw/2}" y="${botY+bh/2-8}" text-anchor="middle" font-size="18">3 : 8</text>`;
+  s+=`<text class="boxtxt" x="${bx+bw/2}" y="${botY+bh/2+12}" text-anchor="middle" font-size="12">DECODER (bottom)</text>`;
+  s+=`<text class="boxtxt" x="${bx+bw/2}" y="${botY+bh-8}" text-anchor="middle" font-size="10">EN = A3·E</text>`;
+  // Outputs top D0-D7, bottom D8-D15 with LED bulbs
+  const outX=bx+bw;
+  for(let k=0;k<8;k++){
+    let y=topY+ (bh/8)*(k+0.5);
+    s+=`<path id="coutw_${k}" class="wire" d="M${outX} ${y} H ${outX+70}"/>`;
+    s+=`<text class="pinlabel" x="${outX+40}" y="${y-6}" font-size="10" fill="#0B1849">D${k}</text>`;
+    s+=ledBulb(`cled_${k}`, outX+82, y, 6);
+  }
+  for(let k=0;k<8;k++){
+    let y=botY+ (bh/8)*(k+0.5);
+    let idx=k+8;
+    s+=`<path id="coutw_${idx}" class="wire" d="M${outX} ${y} H ${outX+70}"/>`;
+    s+=`<text class="pinlabel" x="${outX+40}" y="${y-6}" font-size="10" fill="#0B1849">D${idx}</text>`;
+    s+=ledBulb(`cled_${idx}`, outX+82, y, 6);
+  }
+  s+=`</svg>`;
+  return s;
+}
+
+function animateCascade(){
+  // reset
+  ['A3','A2','A1','A0'].forEach(l=>{
+    let n=document.getElementById(`cinnode_${l}`); if(n)n.classList.remove('hot');
+    let w=document.getElementById(`cinw_${l}`); if(w)w.classList.remove('hot');
+  });
+  ['cbrTop_A2','cbrTop_A1','cbrTop_A0','cbrBot_A2','cbrBot_A1','cbrBot_A0','cenTop','cenTop2','cenBot'].forEach(id=>{let e=document.getElementById(id);if(e)e.classList.remove('hot');});
+  // BUG FIX: these three were unguarded and threw whenever the cascade SVG was not
+  // on screen (for example if the animation is triggered from another tab).
+  ['cbox_top','cbox_bot'].forEach(id=>{let e=document.getElementById(id); if(e)e.classList.remove('lit');});
+  {let e=document.getElementById('invnode'); if(e)e.classList.remove('hot');}
+  for(let k=0;k<16;k++){ let w=document.getElementById(`coutw_${k}`); if(w)w.classList.remove('outhot');
+    setLed(`cled_${k}`, false); }
+  // update input labels
+  ['A3','A2','A1','A0'].forEach(l=>{let t=document.getElementById(`cinnt_${l}`); if(t)t.textContent=state[l];});
+
+  let bits=['A3','A2','A1','A0'].map(l=>state[l]);
+  let out=cascadeDecode(bits,state.E);
+  let activeK=out.indexOf(1);
+  let A3=state.A3, topActive=(A3===0 && state.E===1), botActive=(A3===1 && state.E===1);
+
+  const seq=[];
+  const hit=(id,cls)=>{ const e=document.getElementById(id); if(e) e.classList.add(cls); };
+  // 1: lower inputs branch into both decoders (light nodes + branches of bits that are 1)
+  seq.push(()=>{
+    ['A2','A1','A0'].forEach(l=>{
+      hit(`cinnode_${l}`,'hot');
+      hit(`cinw_${l}`,'hot');
+      hit(`cbrTop_${l}`,'hot');
+      hit(`cbrBot_${l}`,'hot');
+    });
+  });
+  // 2: A3 enable path — light the selected branch
+  seq.push(()=>{
+    hit('cinnode_A3','hot');
+    hit('cinw_A3','hot');
+    if(state.E===1){
+      if(topActive){ hit('cenTop','hot'); hit('invnode','hot'); hit('cenTop2','hot'); }
+      if(botActive){ hit('cenBot','hot'); }
+    }
+  });
+  // 3: light the enabled decoder box
+  seq.push(()=>{
+    if(topActive) hit('cbox_top','lit');
+    if(botActive) hit('cbox_bot','lit');
+  });
+  // 4: active output LED
+  seq.push(()=>{
+    if(activeK>=0){
+      hit(`coutw_${activeK}`,'outhot');
+      setLed(`cled_${activeK}`, true);
+    }
+  });
+  runSeq(seq);
+  // highlight table row
+  let rowKey=state.E===0?'off':bits.join('');
+  document.querySelectorAll('table.tt tbody tr').forEach(tr=>tr.classList.toggle('live',tr.dataset.key===rowKey));
+  updateLiveCascade();
+}
+function updateLiveCascade(){
+  let bits=['A3','A2','A1','A0'].map(l=>state[l]);
+  let out=cascadeDecode(bits,state.E);
+  let k=out.indexOf(1);
+  // sync all 16 LEDs to current state
+  for(let j=0;j<16;j++){
+    setLed(`cled_${j}`, out[j]===1);
+    let w=document.getElementById(`coutw_${j}`); if(w) w.classList.toggle('outhot', out[j]===1);
+  }
+  let el=document.getElementById('liveout');
+  if(el){
+    if(state.E===0){ el.innerHTML='Enable = 0 → all LEDs OFF'; }
+    else{ let which=state.A3===0?'top':'bottom'; el.innerHTML=`A3=${state.A3} → ${which} decoder · Active: <b>D${k} = 1</b> 💡`; }
+  }
+  let rowKey=state.E===0?'off':bits.join('');
+  document.querySelectorAll('table.tt tbody tr').forEach(tr=>tr.classList.toggle('live',tr.dataset.key===rowKey));
+}
+
+// init
+initState(); render();
+</script>
+</body>
+</html>

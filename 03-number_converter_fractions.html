@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Number System Converter (with Fractions)</title>
+<style>
+  :root{
+    --purple:#6C3FA0; --purpleDk:#4A2673; --purpleLt:#9B6FD1;
+    --red:#E85C6B; --redLt:#FF8A94; --redSoft:#FDECEE;
+    --ink:#2A2233; --body:#4A4155; --panel:#FBF4FB;
+    --key:#F3E9FB; --keyT:#7B3FB0; --warn:#FDECEE; --warnT:#D64550;
+    --lav:#F6EFFB;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Aptos Display','Segoe UI',Aptos,Arial,sans-serif;background:#FBF2F6;color:var(--body);line-height:1.6;padding:16px;}
+  .wrap{max-width:960px;margin:0 auto;}
+  header{background:linear-gradient(135deg,var(--purpleDk),var(--purple),var(--red));color:#fff;border-radius:14px;padding:26px 24px;box-shadow:0 6px 20px rgba(108,63,160,.28);}
+  header h1{font-family:'Cambria',Georgia,serif;font-size:28px;font-weight:700;}
+  header p{opacity:.92;margin-top:6px;font-size:15.5px;}
+
+  .card{background:#fff;border-radius:14px;padding:22px;margin-top:18px;box-shadow:0 3px 12px rgba(108,63,160,.10);}
+  label{display:block;font-weight:600;color:var(--ink);margin-bottom:8px;font-size:14px;}
+  .baserow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;}
+  .basebtn{flex:1;min-width:130px;padding:12px;border:2px solid #e6d6ef;background:var(--lav);border-radius:10px;cursor:pointer;font-weight:600;color:var(--ink);font-size:14px;transition:.15s;}
+  .basebtn.active{background:var(--purple);color:#fff;border-color:var(--purple);}
+  input[type=text]{width:100%;padding:12px 14px;border:2px solid #e6d6ef;border-radius:10px;font-family:'Courier New',monospace;font-size:22px;letter-spacing:2px;color:var(--purpleDk);background:var(--lav);text-transform:uppercase;}
+  input[type=text]:focus{outline:none;border-color:var(--red);background:#fff;}
+  .hint{font-size:12.5px;color:#8a7c95;margin-top:6px;}
+  .btnrow{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap;}
+  button.go{background:var(--red);color:#fff;border:none;padding:12px 26px;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;}
+  button.go:hover{background:var(--redLt);}
+  button.ex{background:#fff;color:var(--purple);border:2px solid var(--purple);padding:10px 20px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;}
+  .prec{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink);}
+  .prec input{width:60px;padding:6px;font-size:15px;letter-spacing:0;text-align:center;}
+  .err{color:var(--warnT);background:var(--warn);border-radius:8px;padding:10px 14px;margin-top:12px;font-size:14px;display:none;}
+
+  .summary{margin-top:18px;display:none;background:linear-gradient(135deg,var(--purple),var(--red));color:#fff;border-radius:12px;padding:16px 20px;}
+  .summary table{width:100%;border-collapse:collapse;}
+  .summary td{padding:6px 8px;font-size:15px;}
+  .summary td.k{opacity:.9;width:130px;}
+  .summary td.v{font-family:'Courier New',monospace;font-size:18px;letter-spacing:2px;}
+
+  .result{margin-top:18px;border:1px solid #ecdcf2;border-radius:12px;overflow:hidden;}
+  .rhead{background:var(--purpleDk);color:#fff;padding:12px 16px;font-weight:700;font-size:16px;display:flex;justify-content:space-between;align-items:center;}
+  .rhead .val{font-family:'Courier New',monospace;letter-spacing:2px;color:var(--redLt);}
+  .rbody{padding:16px 18px;}
+  .partlabel{font-weight:700;color:var(--red);font-size:14px;margin:14px 0 4px;text-transform:uppercase;letter-spacing:.5px;}
+  .step{margin:10px 0;padding:12px 14px;border-left:4px solid var(--purpleLt);background:var(--panel);border-radius:0 10px 10px 0;font-size:14.5px;}
+  .step .stitle{font-weight:700;color:var(--purple);margin-bottom:6px;}
+  .mono{font-family:'Courier New',monospace;font-size:16px;color:var(--purpleDk);white-space:pre;line-height:1.5;overflow-x:auto;}
+  .note{font-size:13px;color:#6d5f78;margin-top:6px;}
+
+  table.div{border-collapse:collapse;font-family:'Courier New',monospace;font-size:15px;margin:6px 0;}
+  table.div td{border:1px solid #e6d6ef;padding:5px 12px;text-align:right;}
+  table.div td.rem{color:var(--warnT);font-weight:700;background:var(--redSoft);}
+  table.div td.car{color:var(--keyT);font-weight:700;background:var(--key);}
+  .arrow{color:var(--red);font-weight:700;}
+
+  table.grp{border-collapse:collapse;margin:6px 0;font-family:'Courier New',monospace;}
+  table.grp td{border:1px solid #e6d6ef;padding:6px 12px;text-align:center;font-size:15px;}
+  table.grp td.dig{background:var(--key);color:var(--keyT);font-weight:700;font-size:17px;}
+
+  .rulebox{background:var(--key);border-left:5px solid var(--keyT);border-radius:8px;padding:10px 14px;font-size:13.5px;margin-bottom:8px;}
+  .placeholder{color:#a294ad;text-align:center;padding:26px 0;font-size:15px;}
+  footer{text-align:center;color:#9788a3;font-size:13px;margin-top:22px;}
+
+  .backlink{display:inline-flex;align-items:center;gap:7px;margin-bottom:14px;padding:8px 16px;
+    background:rgba(255,255,255,.9);border:1px solid rgba(0,0,0,.10);border-radius:9px;
+    color:#0E3A40;text-decoration:none;font-size:14px;font-weight:600;transition:.15s;}
+  .backlink:hover{background:#fff;transform:translateX(-2px);box-shadow:0 2px 8px rgba(0,0,0,.09);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="backlink" href="index.html">&#8592; All Tools</a>
+  <header>
+    <h1>Number System Converter — with Fractions</h1>
+    <p>Enter a number that may include a decimal point (e.g. 156.625). See the integer part and fractional part converted step by step.</p>
+  </header>
+
+  <div class="card">
+    <label>1. Select input number system:</label>
+    <div class="baserow">
+      <button class="basebtn active" data-b="10" onclick="pick(10)">Decimal (0–9)</button>
+      <button class="basebtn" data-b="2" onclick="pick(2)">Binary (0,1)</button>
+      <button class="basebtn" data-b="8" onclick="pick(8)">Octal (0–7)</button>
+      <button class="basebtn" data-b="16" onclick="pick(16)">Hexadecimal (0–9,A–F)</button>
+    </div>
+    <label>2. Enter the number (a point “.” is allowed):</label>
+    <input type="text" id="inp" placeholder="e.g. 156.625">
+    <div class="hint" id="hint">Allowed digits: 0–9 &nbsp;•&nbsp; one decimal point allowed</div>
+    <div class="btnrow">
+      <button class="go" onclick="convert()">Convert</button>
+      <button class="ex" onclick="example()">Load Example</button>
+      <div class="prec">Fraction precision:
+        <input type="text" id="prec" value="6"> digits</div>
+    </div>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="summary" id="summary"><table><tbody id="sumbody"></tbody></table></div>
+
+  <div id="results"><div class="card"><div class="placeholder">Results with step-by-step working will appear here.</div></div></div>
+
+  <footer>Akula Mallaiah — Electronics Education</footer>
+</div>
+
+<script>
+let base=10;
+const names={2:'Binary',8:'Octal',10:'Decimal',16:'Hexadecimal'};
+const allow={2:'0–1',8:'0–7',10:'0–9',16:'0–9, A–F'};
+const rx={2:/^[01]+$/,8:/^[0-7]+$/,10:/^[0-9]+$/,16:/^[0-9A-F]+$/};
+
+function pick(b){
+  base=b;
+  document.querySelectorAll('.basebtn').forEach(x=>x.classList.toggle('active',+x.dataset.b===b));
+  document.getElementById('hint').innerHTML='Allowed digits: '+allow[b]+' &nbsp;•&nbsp; one decimal point allowed';
+  document.getElementById('inp').value='';
+}
+function example(){
+  const ex={10:'156.625',2:'10110110.101',8:'472.5',16:'A5.C'};
+  document.getElementById('inp').value=ex[base]; convert();
+}
+document.getElementById('inp').addEventListener('input',e=>{
+  let v=e.target.value.toUpperCase().replace(/[^0-9A-F.]/g,'');
+  let i=v.indexOf('.'); if(i!==-1) v=v.slice(0,i+1)+v.slice(i+1).replace(/\./g,'');
+  e.target.value=v;
+});
+
+function hexd(v){ return v.toString(16).toUpperCase(); }
+function digVal(c){ return parseInt(c,16); }
+function pad(str,len){ while(str.length%len!==0) str='0'+str; return str; }
+function padRight(str,len){ while(str.length%len!==0) str=str+'0'; return str; }
+function getPrec(){ let p=parseInt(document.getElementById('prec').value); return (isNaN(p)||p<1)?6:Math.min(p,20); }
+
+// ---- integer conversions ----
+function intToDec(str,b){ let s=0; for(const c of str) s=s*b+digVal(c); return s; }
+function decToBaseDigits(dec,b){ let n=dec, out=''; if(n===0) return '0'; while(n>0){ out=hexd(n%b)+out; n=Math.floor(n/b);} return out; }
+
+// ---- fraction: decimal value from digits ----
+function fracToDec(str,b){ let s=0,p=1; for(const c of str){ p/=b; s+=digVal(c)*p; } return s; }
+// ---- fraction: decimal -> base by repeated multiply ----
+function decFracToBase(frac,b,prec){ // returns {digits, rows:[[frac,prod,intpart,newfrac]], terminated}
+  let rows=[], f=frac, digits='';
+  for(let i=0;i<prec && f>1e-12;i++){
+    let prod=f*b, ip=Math.floor(prod+1e-9), nf=prod-ip;
+    rows.push([f,prod,ip,nf]); digits+=hexd(ip); f=nf;
+  }
+  return {digits, rows, terminated:(f<=1e-9)};
+}
+
+function convert(){
+  const raw=document.getElementById('inp').value.trim();
+  const err=document.getElementById('err');
+  if(!raw||raw==='.'){ err.style.display='block'; err.textContent='Please enter a number.'; return; }
+  let [ip,fp='']=raw.split('.');
+  if(ip==='') ip='0';
+  const testStr=ip+fp;
+  if(!rx[base].test(testStr)){ err.style.display='block'; err.textContent=`Invalid ${names[base]} number. Allowed digits: ${allow[base]}.`; return; }
+  err.style.display='none';
+  const prec=getPrec();
+
+  // full decimal value
+  const decInt=intToDec(ip,base);
+  const decFrac=fp?fracToDec(fp,base):0;
+  const decVal=decInt+decFrac;
+
+  // summary (all four)
+  const rep=(b)=>{ let s=decToBaseDigits(decInt,b); if(decFrac>0){ let f=decFracToBase(decFrac,b,prec); s+='.'+f.digits;} return s; };
+  document.getElementById('summary').style.display='block';
+  document.getElementById('sumbody').innerHTML=
+    row('Decimal',decInt+(decFrac>0?'.'+String(decVal).split('.')[1]:''))+
+    row('Binary',rep(2))+row('Octal',rep(8))+row('Hexadecimal',rep(16));
+
+  const targets=[10,2,8,16].filter(b=>b!==base);
+  let html=''; targets.forEach(t=>{ html+=buildCard(ip,fp,base,t,decInt,decFrac,prec); });
+  document.getElementById('results').innerHTML=html;
+}
+function row(k,v){ return `<tr><td class="k">${k}</td><td class="v">${v}</td></tr>`; }
+
+function buildCard(ip,fp,from,to,decInt,decFrac,prec){
+  let intBody, fracBody='', finalInt, finalFrac='';
+  // INTEGER PART
+  if(from===10){ intBody=divisionCard(decInt,to); finalInt=decToBaseDigits(decInt,to); }
+  else if(to===10){ intBody=positionalCard(ip,from); finalInt=String(decInt); }
+  else { intBody=groupIntCard(ip,from,to); finalInt=decToBaseDigits(decInt,to); }
+
+  // FRACTIONAL PART
+  if(fp){
+    if(from===10){ let r=fracMultCard(decFrac,to,prec); fracBody=r.html; finalFrac=r.digits; }
+    else if(to===10){ let r=fracPosCard(fp,from); fracBody=r.html; finalFrac=null; }
+    else { let r=groupFracCard(fp,from,to); fracBody=r.html; finalFrac=r.digits; }
+  }
+
+  let finalVal;
+  if(to===10){ finalVal=(decInt+decFrac); finalVal=fp?String(finalVal):String(decInt); }
+  else { finalVal=finalInt+(fp?'.'+finalFrac:''); }
+
+  return `<div class="result">
+    <div class="rhead"><span>→ ${names[to]}</span><span class="val">${finalVal}</span></div>
+    <div class="rbody">
+      <div class="partlabel">Integer part</div>${intBody}
+      ${fp?`<div class="partlabel">Fractional part</div>${fracBody}`:''}
+    </div></div>`;
+}
+
+// ---- integer cards ----
+function divisionCard(dec,b){
+  let n=dec, rows='';
+  if(n===0){ rows=`<tr><td>0 ÷ ${b}</td><td>= 0</td><td class="rem">R 0</td></tr>`; }
+  let digitsArr=[];
+  while(n>0){ let r=n%b; digitsArr.push(hexd(r)); rows+=`<tr><td>${n} ÷ ${b}</td><td>= ${Math.floor(n/b)}</td><td class="rem">R ${hexd(r)}</td></tr>`; n=Math.floor(n/b);}
+  let digits=digitsArr.reverse().join('')||'0';
+  return `<div class="rulebox">Rule: Divide the integer by ${b} repeatedly. Read remainders <b>bottom → top</b>.</div>
+    <div class="step"><div class="stitle">Repeated division by ${b}</div>
+    <table class="div">${rows}</table>
+    <div class="note">Result = <b class="arrow">${digits}</b></div></div>`;
+}
+function positionalCard(str,b){
+  let terms=[],vals=[],sum=0,L=str.length;
+  for(let i=0;i<L;i++){ let d=digVal(str[i]),p=L-1-i,v=d*Math.pow(b,p); terms.push(`${d}×${b}<sup>${p}</sup>`); vals.push(v); sum+=v; }
+  return `<div class="rulebox">Rule: Multiply each digit by ${b} raised to its position power (rightmost = 0); add them.</div>
+    <div class="step"><div class="stitle">Positional expansion (base ${b})</div>
+    <div class="mono">${str}</div>
+    <div style="margin-top:8px">${terms.join(' + ')}</div>
+    <div style="margin-top:6px">= ${vals.join(' + ')} = <b class="arrow">${sum}</b></div></div>`;
+}
+function groupIntCard(str,from,to){
+  const w=(from===2)?1:(from===8)?3:4;
+  let bin=''; for(const c of str) bin+=digVal(c).toString(2).padStart(w,'0');
+  let top='',bot=''; for(const c of str){ top+=`<td class="dig">${c}</td>`; bot+=`<td>${digVal(c).toString(2).padStart(w,'0')}</td>`; }
+  // BUG FIX: group width must match the TARGET base (binary = 1 bit per digit).
+  const w2=(to===8)?3:(to===16)?4:1;
+  if(to===2){
+    let joined=bin.replace(/^0+(?=.)/,'');
+    return `<div class="rulebox">Rule: Expand each ${names[from]} digit into its ${w} bits, then join them (dropping leading zeros).</div>
+      <div class="step"><div class="stitle">Step 1 — ${names[from]} → Binary</div>
+      <table class="grp"><tr>${top}</tr><tr>${bot}</tr></table>
+      <div class="note">Result = <b class="arrow">${joined}</b></div></div>`;
+  }
+  let padded=pad(bin,w2), groups=[]; for(let i=0;i<padded.length;i+=w2) groups.push(padded.slice(i,i+w2));
+  let gt='',gb=''; groups.forEach(g=>{ gt+=`<td>${g}</td>`; gb+=`<td class="dig">${parseInt(g,2).toString(to).toUpperCase()}</td>`; });
+  let res=groups.map(g=>parseInt(g,2).toString(to).toUpperCase()).join('').replace(/^0+(?=.)/,'');
+  let step1 = (from===2)
+    ? `<div class="rulebox">Rule: Group the binary digits into ${w2}-bit sets (pad on the left), then convert each group to one ${names[to]} digit.</div>
+       <div class="step"><div class="stitle">Step 1 — Binary number</div><div class="mono">${bin}</div></div>`
+    : `<div class="rulebox">Rule: Expand each ${names[from]} digit to ${w} bits, regroup into ${w2}-bit sets (pad left), convert.</div>
+       <div class="step"><div class="stitle">Step 1 — ${names[from]} → Binary</div>
+       <table class="grp"><tr>${top}</tr><tr>${bot}</tr></table>
+       <div class="note">Binary = ${bin}</div></div>`;
+  return `${step1}
+    <div class="step"><div class="stitle">Step 2 — Binary → ${names[to]} (${w2}-bit groups)</div>
+    <table class="grp"><tr>${gt}</tr><tr>${gb}</tr></table>
+    <div class="note">Result = <b class="arrow">${res}</b></div></div>`;
+}
+
+// ---- fraction cards ----
+function fracMultCard(frac,b,prec){
+  const r=decFracToBase(frac,b,prec);
+  let rows='';
+  r.rows.forEach(x=>{ rows+=`<tr><td>${x[0].toFixed(6)} × ${b}</td><td>= ${x[1].toFixed(6)}</td><td class="car">${hexd(x[2])}</td></tr>`; });
+  let msg=r.terminated?'Fraction terminated exactly.':`Stopped at ${prec} digits (non-terminating / repeating).`;
+  return {digits:r.digits||'0',
+    html:`<div class="rulebox">Rule: Multiply the fraction by ${b} repeatedly. The <b>integer part</b> of each product is a digit, read <b>top → bottom</b>.</div>
+    <div class="step"><div class="stitle">Repeated multiplication by ${b}</div>
+    <table class="div">${rows}</table>
+    <div class="note">Digits (top→bottom) = <b class="arrow">.${r.digits}</b> &nbsp;·&nbsp; ${msg}</div></div>`};
+}
+function fracPosCard(str,b){
+  let terms=[],vals=[],sum=0;
+  for(let i=0;i<str.length;i++){ let d=digVal(str[i]),p=-(i+1),v=d*Math.pow(b,p); terms.push(`${d}×${b}<sup>${p}</sup>`); vals.push(+v.toFixed(6)); sum+=v; }
+  return {html:`<div class="rulebox">Rule: Multiply each fraction digit by ${b} raised to a <b>negative</b> power (−1, −2, …); add them.</div>
+    <div class="step"><div class="stitle">Positional expansion of fraction</div>
+    <div class="mono">.${str}</div>
+    <div style="margin-top:8px">${terms.join(' + ')}</div>
+    <div style="margin-top:6px">= ${vals.join(' + ')} = <b class="arrow">${+sum.toFixed(6)}</b></div></div>`};
+}
+function groupFracCard(str,from,to){
+  const w=(from===2)?1:(from===8)?3:4;
+  let bin=''; for(const c of str) bin+=digVal(c).toString(2).padStart(w,'0');
+  let top='',bot=''; for(const c of str){ top+=`<td class="dig">${c}</td>`; bot+=`<td>${digVal(c).toString(2).padStart(w,'0')}</td>`; }
+  // BUG FIX: group width must match the TARGET base (binary = 1 bit per digit).
+  // Previously w2 was 4 for a binary target, so ".C" hex printed as ".C" binary.
+  const w2=(to===8)?3:(to===16)?4:1;
+  if(to===2){
+    let joined=bin.replace(/0+$/,'')||'0';
+    return {digits:joined,
+      html:`<div class="rulebox">Rule: Expand each ${names[from]} digit into its ${w} bits, then join them (dropping trailing zeros).</div>
+      <div class="step"><div class="stitle">Step 1 — ${names[from]} → Binary</div>
+      <table class="grp"><tr>${top}</tr><tr>${bot}</tr></table>
+      <div class="note">Result = <b class="arrow">.${joined}</b></div></div>`};
+  }
+  let padded=padRight(bin,w2), groups=[]; for(let i=0;i<padded.length;i+=w2) groups.push(padded.slice(i,i+w2));
+  let gt='',gb=''; groups.forEach(g=>{ gt+=`<td>${g}</td>`; gb+=`<td class="dig">${parseInt(g,2).toString(to).toUpperCase()}</td>`; });
+  let res=groups.map(g=>parseInt(g,2).toString(to).toUpperCase()).join('').replace(/0+$/,'')||'0';
+  let step1 = (from===2)
+    ? `<div class="rulebox">Rule: For fractions, group binary bits into ${w2} <b>from the left</b> (pad on the right), then convert each group.</div>
+       <div class="step"><div class="stitle">Step 1 — Binary fraction</div><div class="mono">.${bin}</div></div>`
+    : `<div class="rulebox">Rule: Expand each ${names[from]} digit to ${w} bits, then group binary bits into ${w2} <b>from the left</b> (pad on the right).</div>
+       <div class="step"><div class="stitle">Step 1 — ${names[from]} → Binary</div>
+       <table class="grp"><tr>${top}</tr><tr>${bot}</tr></table>
+       <div class="note">Binary fraction = .${bin}</div></div>`;
+  return {digits:res,
+    html:`${step1}
+    <div class="step"><div class="stitle">Step 2 — Binary → ${names[to]} (${w2}-bit groups, right-padded)</div>
+    <table class="grp"><tr>${gt}</tr><tr>${gb}</tr></table>
+    <div class="note">Result = <b class="arrow">.${res}</b></div></div>`};
+}
+</script>
+</body>
+</html>

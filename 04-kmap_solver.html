@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>K-Map Solver — 2, 3 & 4 Variables (SOP & POS)</title>
+<style>
+  :root{
+    --blueDk:#0B5E7D; --blue:#1E88B0; --blueLt:#5FB3D4; --blueSoft:#E4F3FA;
+    --green:#1E9E6A; --greenDk:#0F6E48; --greenLt:#7FD0AC; --greenSoft:#E2F6EC;
+    --ink:#12333F; --body:#33525E; --panel:#F1FAFC; --lav:#EAF6FB;
+    --one:#1E9E6A; --oneBg:#E2F6EC; --zero:#8aa2ab; --dc:#C98A1E; --dcBg:#FBF1DD;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Aptos Display','Segoe UI',Aptos,Arial,sans-serif;background:#EEF8FB;color:var(--body);line-height:1.6;padding:16px;}
+  .wrap{max-width:1000px;margin:0 auto;}
+  header{background:linear-gradient(135deg,var(--blueDk),var(--blue),var(--green));color:#fff;border-radius:14px;padding:26px 24px;box-shadow:0 6px 20px rgba(30,136,176,.28);}
+  header h1{font-family:'Cambria',Georgia,serif;font-size:28px;font-weight:700;}
+  header p{opacity:.93;margin-top:6px;font-size:15.5px;}
+
+  .card{background:#fff;border-radius:14px;padding:20px;margin-top:18px;box-shadow:0 3px 12px rgba(30,136,176,.10);}
+  .sec{font-weight:700;color:var(--blueDk);font-size:14px;text-transform:uppercase;letter-spacing:.6px;margin:6px 0 10px;}
+  .green .sec,.sec.green{color:var(--greenDk);}
+
+  .varsel{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+  .varbtn{flex:1;min-width:120px;padding:11px;border:2px solid #cfe6ef;background:var(--lav);border-radius:10px;cursor:pointer;font-weight:600;color:var(--ink);font-size:14px;}
+  .varbtn.active{background:var(--blue);color:#fff;border-color:var(--blue);}
+
+  .ttwrap{overflow-x:auto;}
+  table.tt{border-collapse:collapse;font-family:'Courier New',monospace;font-size:14px;margin-top:6px;}
+  table.tt th{background:var(--blueDk);color:#fff;padding:7px 10px;font-weight:600;}
+  table.tt th.out{background:var(--green);}
+  table.tt td{border:1px solid #d6e9f0;padding:6px 10px;text-align:center;}
+  table.tt td.mi{color:#7a94a0;}
+  .obtn{width:44px;height:34px;border:2px solid #cfe6ef;border-radius:8px;font-family:'Courier New',monospace;font-size:18px;font-weight:700;cursor:pointer;background:#fff;color:var(--zero);}
+  .obtn.v1{background:var(--oneBg);border-color:var(--one);color:var(--one);}
+  .obtn.vx{background:var(--dcBg);border-color:var(--dc);color:var(--dc);}
+
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+  button.act{background:var(--green);color:#fff;border:none;padding:11px 22px;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;}
+  button.act:hover{background:var(--greenDk);}
+  button.ghost{background:#fff;color:var(--blue);border:2px solid var(--blue);padding:9px 18px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;}
+  button.ghost:hover{background:var(--blueSoft);}
+
+  .eqbox{border-radius:10px;padding:12px 16px;margin-top:8px;font-family:'Cambria Math',Georgia,serif;font-size:17px;overflow-x:auto;}
+  .eqbox.sop{background:var(--greenSoft);color:var(--greenDk);}
+  .eqbox.pos{background:var(--blueSoft);color:var(--blueDk);}
+  .eqbox b{color:#c0392b;}
+  .small{font-size:12.5px;color:#5c7883;margin-top:4px;font-family:'Aptos Display','Segoe UI',Aptos,Arial,sans-serif;}
+
+  .maps{display:flex;flex-wrap:wrap;gap:24px;margin-top:8px;}
+  .munit{background:var(--panel);border-radius:12px;padding:16px 18px;flex:1;min-width:320px;}
+  .munit h4{font-size:15px;margin-bottom:10px;}
+  .munit.soph h4{color:var(--greenDk);}
+  .munit.posh h4{color:var(--blueDk);}
+  table.km{border-collapse:separate;border-spacing:0;font-family:'Courier New',monospace;}
+  table.km th{font-size:12.5px;font-weight:700;padding:3px 5px;text-align:center;color:var(--ink);}
+  table.km th.corner{font-size:11px;color:#c0392b;}
+  table.km td.cell{width:50px;height:50px;text-align:center;font-size:20px;font-weight:700;border:2px solid #d3e6ee;background:#fff;color:var(--ink);transition:background .3s,box-shadow .3s,transform .18s;}
+  td.cell.one{color:var(--one);}
+  td.cell.zero{color:var(--zero);}
+  td.cell.dc{color:var(--dc);}
+  td.cell.pop{transform:scale(1.13);}
+  td.cell.gA{box-shadow:inset 0 0 0 3px #E5533C;background:#FCE4DE;}
+  td.cell.gB{box-shadow:inset 0 0 0 3px #1E88B0;background:#DDEEF7;}
+  td.cell.gC{box-shadow:inset 0 0 0 3px #1E9E6A;background:#DDF3E7;}
+  td.cell.gD{box-shadow:inset 0 0 0 3px #8E44AD;background:#EEE1F5;}
+  td.cell.gE{box-shadow:inset 0 0 0 3px #C98A1E;background:#FBF1DD;}
+  td.cell.gF{box-shadow:inset 0 0 0 3px #16A085;background:#DAF3EE;}
+
+  .mctrl{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;}
+  .mbtn{color:#fff;border:none;padding:8px 16px;border-radius:8px;font-size:13.5px;font-weight:600;cursor:pointer;}
+  .munit.soph .mbtn{background:var(--green);}
+  .munit.posh .mbtn{background:var(--blue);}
+  .mbtn.rst{background:#fff!important;border:2px solid #9bb;color:#456;}
+  .mstep{margin-top:10px;font-size:13.5px;color:var(--ink);min-height:20px;}
+  .mstep .tag{display:inline-block;padding:2px 8px;border-radius:6px;font-weight:700;font-size:12px;margin-right:6px;color:#fff;}
+  .mres{margin-top:10px;border-radius:8px;padding:10px 14px;display:none;font-family:'Cambria Math',Georgia,serif;font-size:16px;}
+  .munit.soph .mres{background:var(--greenSoft);color:var(--greenDk);}
+  .munit.posh .mres{background:var(--blueSoft);color:var(--blueDk);}
+  .legend{text-align:center;font-size:12.5px;color:#5c7883;margin-top:14px;}
+  .legend b{color:var(--ink);}
+  footer{text-align:center;color:#7f9aa3;font-size:13px;margin-top:22px;}
+  .err{color:#c0392b;background:#FCE9E6;border-radius:8px;padding:8px 12px;margin-top:10px;font-size:13.5px;display:none;}
+
+  .backlink{display:inline-flex;align-items:center;gap:7px;margin-bottom:14px;padding:8px 16px;
+    background:rgba(255,255,255,.9);border:1px solid rgba(0,0,0,.10);border-radius:9px;
+    color:#0E3A40;text-decoration:none;font-size:14px;font-weight:600;transition:.15s;}
+  .backlink:hover{background:#fff;transform:translateX(-2px);box-shadow:0 2px 8px rgba(0,0,0,.09);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="backlink" href="index.html">&#8592; All Tools</a>
+  <header>
+    <h1>K-Map Solver</h1>
+    <p>2, 3 and 4 variables. Fill the truth-table output (0 / 1 / X), then generate equations and step through the grouping. Variables A B C D, with A = MSB.</p>
+  </header>
+
+  <div class="card">
+    <div class="sec">1. Number of variables</div>
+    <div class="varsel">
+      <button class="varbtn" data-n="2" onclick="setN(2)">2 Variables (A, B)</button>
+      <button class="varbtn active" data-n="3" onclick="setN(3)">3 Variables (A, B, C)</button>
+      <button class="varbtn" data-n="4" onclick="setN(4)">4 Variables (A, B, C, D)</button>
+    </div>
+    <div class="small">Click an output cell to cycle 0 → 1 → X (don't care).</div>
+    <div class="ttwrap" id="ttwrap"></div>
+    <div class="btnrow">
+      <button class="act" onclick="solve()">Generate Equations &amp; K-maps</button>
+      <button class="ghost" onclick="setAll(0)">All 0</button>
+      <button class="ghost" onclick="setAll(1)">All 1</button>
+      <button class="ghost" onclick="loadExample()">Load Example</button>
+    </div>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="card" id="canon" style="display:none">
+    <div class="sec green">2. Canonical (complete) equations</div>
+    <div class="eqbox sop" id="sopCanon"></div>
+    <div class="eqbox pos" id="posCanon"></div>
+    <div class="small" id="canonNote"></div>
+  </div>
+
+  <div class="card" id="mapcard" style="display:none">
+    <div class="sec">3. K-map simplification — press “Next group” to build each map</div>
+    <div class="maps" id="maps"></div>
+    <div class="legend"><b>SOP:</b> group the 1s (X may be used to enlarge a group) → OR of AND-terms.
+      &nbsp;•&nbsp; <b>POS:</b> group the 0s → AND of OR-terms. &nbsp;•&nbsp; A = MSB.</div>
+  </div>
+
+  <footer>Akula Mallaiah — Electronics Education</footer>
+</div>
+
+<script>
+let N=3;
+let outputs=[]; // per minterm index: 0,1,'X'
+const VAR=['A','B','C','D'];
+
+// ---------- truth table UI ----------
+function setN(n){
+  N=n; outputs=new Array(1<<n).fill(0);
+  document.querySelectorAll('.varbtn').forEach(b=>b.classList.toggle('active',+b.dataset.n===n));
+  buildTT();
+  hideResults();
+}
+function setAll(v){ outputs=outputs.map(()=>v); buildTT(); hideResults(); }
+function cycle(i){ let v=outputs[i]; outputs[i]=(v===0)?1:(v===1)?'X':0; buildTT(); hideResults(); }
+function hideResults(){ document.getElementById('canon').style.display='none'; document.getElementById('mapcard').style.display='none'; }
+
+function buildTT(){
+  let vh=VAR.slice(0,N).map(v=>`<th>${v}</th>`).join('');
+  let rows='';
+  for(let i=0;i<(1<<N);i++){
+    let bits=''; for(let b=N-1;b>=0;b--) bits+=`<td>${(i>>b)&1}</td>`;
+    let v=outputs[i];
+    let cls=v===1?'v1':v==='X'?'vx':'';
+    rows+=`<tr><td class="mi">${i}</td>${bits}<td><button class="obtn ${cls}" onclick="cycle(${i})">${v}</button></td></tr>`;
+  }
+  document.getElementById('ttwrap').innerHTML=
+    `<table class="tt"><thead><tr><th>m</th>${vh}<th class="out">Y</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function loadExample(){
+  const ex={2:[0,1,1,0],3:[1,0,0,1,0,1,1,0],
+    4:[1,0,0,1, 0,1,'X',0, 0,'X',1,1, 1,0,0,1]};
+  outputs=ex[N].slice(); buildTT(); solve();
+}
+
+// ---------- literal helpers ----------
+function litSOP(bits,mask){ // mask: which vars are in the term (1=present)
+  let t='';
+  for(let k=0;k<N;k++){ if((mask>>(N-1-k))&1){ let bit=(bits>>(N-1-k))&1; t+=VAR[k]+(bit?'':'′'); } }
+  return t||'1';
+}
+function litPOS(bits,mask){ // for maxterm: complement convention
+  let t='';
+  for(let k=0;k<N;k++){ if((mask>>(N-1-k))&1){ let bit=(bits>>(N-1-k))&1; t+=VAR[k]+(bit?'′':''); } }
+  return t? (t.length>1?'('+splitOR(bits,mask)+')':t) : '0';
+}
+function splitOR(bits,mask){
+  let parts=[];
+  for(let k=0;k<N;k++){ if((mask>>(N-1-k))&1){ let bit=(bits>>(N-1-k))&1; parts.push(VAR[k]+(bit?'′':'')); } }
+  return parts.join(' + ');
+}
+
+// ---------- Quine–McCluskey ----------
+// returns array of implicants {mask, bits} covering `ones` (with dontcares allowed), minimal cover
+function quineMcCluskey(ones, dcs){
+  const bitsN=N;
+  const all=ones.concat(dcs);
+  if(all.length===0) return [];
+  if(all.length===(1<<N)) return [{mask:0,bits:0}]; // constant 1
+  // implicant repr: {bits, dashMask(1=dash), minterms:Set}
+  function popEq(a,b){ return a===b; }
+  let groups={};
+  all.forEach(m=>{ let o=countOnes(m); (groups[o]=groups[o]||[]).push({bits:m,dash:0,mt:new Set([m]),used:false}); });
+  let primes=[];
+  let current=Object.values(groups);
+  // iterative combine
+  let terms=all.map(m=>({bits:m,dash:0,mt:new Set([m]),used:false}));
+  let changed=true;
+  let allTerms=[...terms];
+  while(true){
+    let byKey={};
+    // group by (dash, popcount of bits ignoring dash)
+    let buckets={};
+    terms.forEach(t=>{
+      let key=t.dash+'_'+countOnesMasked(t.bits,t.dash);
+      (buckets[key]=buckets[key]||[]).push(t);
+    });
+    let next=[]; let seen=new Set();
+    // compare terms with same dash differing pop by 1
+    let byDash={};
+    terms.forEach(t=>{ (byDash[t.dash]=byDash[t.dash]||[]).push(t); });
+    for(const d in byDash){
+      let list=byDash[d];
+      for(let i=0;i<list.length;i++){
+        for(let j=0;j<list.length;j++){
+          let a=list[i], b=list[j];
+          let diff=a.bits^b.bits;
+          if(diff && (diff&(diff-1))===0 && (a.dash===b.dash)){
+            // combine: new dash includes diff bit
+            let nd=a.dash|diff;
+            let nb=a.bits & ~diff;
+            a.used=true; b.used=true;
+            let sig=nb+'_'+nd;
+            if(!seen.has(sig)){
+              seen.add(sig);
+              let mt=new Set([...a.mt,...b.mt]);
+              next.push({bits:nb,dash:nd,mt,used:false});
+            }
+          }
+        }
+      }
+    }
+    terms.filter(t=>!t.used).forEach(t=>primes.push(t));
+    if(next.length===0) break;
+    terms=next;
+  }
+  // dedupe primes by (bits&~dash, dash)
+  let pmap={};
+  primes.forEach(p=>{ let k=(p.bits&~p.dash)+'_'+p.dash; if(!pmap[k]) pmap[k]=p; else p.mt.forEach(x=>pmap[k].mt.add(x)); });
+  let primeList=Object.values(pmap);
+
+  // prime implicant chart -> cover only the ONES (not dontcares)
+  let need=new Set(ones);
+  let chosen=[];
+  // essential primes
+  let progress=true;
+  while(need.size>0){
+    // find minterm covered by exactly one prime
+    let essentialAdded=false;
+    for(const m of [...need]){
+      let covers=primeList.filter(p=>p.mt.has(m));
+      if(covers.length===1){
+        let p=covers[0];
+        if(!chosen.includes(p)){ chosen.push(p); p.mt.forEach(x=>need.delete(x)); essentialAdded=true; }
+      }
+    }
+    if(essentialAdded) continue;
+    if(need.size===0) break;
+    // greedy: pick prime covering most remaining
+    let best=null,bestCov=-1;
+    primeList.forEach(p=>{ if(chosen.includes(p))return; let c=[...p.mt].filter(x=>need.has(x)).length; if(c>bestCov){bestCov=c;best=p;} });
+    if(!best||bestCov<=0) break;
+    chosen.push(best); best.mt.forEach(x=>need.delete(x));
+  }
+  return chosen.map(p=>({mask:(~p.dash)&((1<<N)-1), bits:p.bits&~p.dash, mt:[...p.mt].filter(x=>ones.includes(x)||dcs.includes(x))}));
+}
+function countOnes(x){ let c=0; while(x){c+=x&1;x>>=1;} return c; }
+function countOnesMasked(bits,dash){ let x=bits&~dash,c=0; while(x){c+=x&1;x>>=1;} return c; }
+
+// expand an implicant (mask,bits) to the list of minterm indices it covers
+function coveredCells(mask,bits){
+  let cells=[]; let free=[]; 
+  for(let k=0;k<N;k++){ if(!((mask>>k)&1)) free.push(k); }
+  let combos=1<<free.length;
+  for(let c=0;c<combos;c++){
+    let m=bits;
+    for(let f=0;f<free.length;f++){ if((c>>f)&1) m|=(1<<free[f]); }
+    cells.push(m);
+  }
+  return cells;
+}
+
+// ---------- K-map geometry ----------
+// Returns {rowsBits:[], colsBits:[], rowVars, colVars, cellIndex(r,c)}
+function kmapLayout(){
+  const gray2=[0,1,3,2];
+  if(N===2) return {rowG:[0,1],colG:[0,1],rowVars:['A'],colVars:['B'],
+    idx:(r,c)=>(r<<1)|c, rowHdr:['0','1'],colHdr:['0','1'],corner:'A\\B'};
+  if(N===3) return {rowG:[0,1],colG:gray2,rowVars:['A'],colVars:['B','C'],
+    idx:(r,c)=>{let cb=gray2[c]; return (r<<2)|cb;}, rowHdr:['0','1'],
+    colHdr:gray2.map(g=>('0'+g.toString(2)).slice(-2)),corner:'A\\BC'};
+  return {rowG:gray2,colG:gray2,rowVars:['A','B'],colVars:['C','D'],
+    idx:(r,c)=>{let rb=gray2[r],cb=gray2[c]; return (rb<<2)|cb;},
+    rowHdr:gray2.map(g=>('0'+g.toString(2)).slice(-2)),
+    colHdr:gray2.map(g=>('0'+g.toString(2)).slice(-2)),corner:'AB\\CD'};
+}
+
+function valAt(i){ return outputs[i]; }
+
+// ---------- solve ----------
+let anim={}; // per map id
+function solve(){
+  const err=document.getElementById('err');
+  let ones=[],zeros=[],dcs=[];
+  outputs.forEach((v,i)=>{ if(v===1)ones.push(i); else if(v===0)zeros.push(i); else dcs.push(i); });
+
+  // canonical
+  let sopC = ones.length? ones.map(m=>litSOP(m,(1<<N)-1)).join(' + ') : '0';
+  let posC = zeros.length? zeros.map(m=>litPOS(m,(1<<N)-1)).join(' · ') : '1';
+  let sumIdx = ones.length? 'Σm('+ones.join(',')+')'+(dcs.length?' + Σd('+dcs.join(',')+')':'') : '0';
+  let prodIdx = zeros.length? 'ΠM('+zeros.join(',')+')'+(dcs.length?' · Πd('+dcs.join(',')+')':'') : '1';
+  document.getElementById('sopCanon').innerHTML=`<b>SOP</b> &nbsp; Y = ${sumIdx}<br><span style="font-size:15px">= ${sopC}</span>`;
+  document.getElementById('posCanon').innerHTML=`<b>POS</b> &nbsp; Y = ${prodIdx}<br><span style="font-size:15px">= ${posC}</span>`;
+  document.getElementById('canonNote').textContent = dcs.length? `${dcs.length} don't-care term(s) may be used as 0 or 1 during minimization.` : '';
+  document.getElementById('canon').style.display='block';
+
+  // minimization: SOP groups 1s (dc allowed), POS groups 0s (dc allowed)
+  let sopImpl=quineMcCluskey(ones,dcs);
+  let posImpl=quineMcCluskey(zeros,dcs); // implicants over zeros
+
+  // build final expressions
+  let sopFinal = ones.length===0 ? '0' :
+                 (sopImpl.length===1 && sopImpl[0].mask===0) ? '1' :
+                 sopImpl.map(p=>litSOP(p.bits,p.mask)).join(' + ');
+  let posFinal = zeros.length===0 ? '1' :
+                 (posImpl.length===1 && posImpl[0].mask===0) ? '0' :
+                 posImpl.map(p=>litPOS(p.bits,p.mask)).join(' · ');
+
+  // render maps
+  const L=kmapLayout();
+  document.getElementById('maps').innerHTML =
+    mapUnit('sop','SOP — group the 1s', L, sopImpl, sopFinal, 'Y') +
+    mapUnit('pos','POS — group the 0s', L, posImpl, posFinal, 'Y');
+  document.getElementById('mapcard').style.display='block';
+
+  // set up animation state
+  anim.sop={groups:sopImpl, idx:0, mode:'sop'};
+  anim.pos={groups:posImpl, idx:0, mode:'pos'};
+}
+
+function mapUnit(id,title,L,impl,finalExpr,name){
+  let hcls=id==='sop'?'soph':'posh';
+  return `<div class="munit ${hcls}">
+    <h4>${title}</h4>
+    ${kmapTable(id,L)}
+    <div class="mctrl">
+      <button class="mbtn" onclick="mStep('${id}')">▶ Next group</button>
+      <button class="mbtn rst" onclick="mReset('${id}')">Reset</button>
+    </div>
+    <div class="mstep" id="mstep_${id}">Press “Next group”.</div>
+    <div class="mres" id="mres_${id}"><b>${name}</b> = ${finalExpr}</div>
+  </div>`;
+}
+
+function kmapTable(id,L){
+  let colHdr=L.colHdr.map(h=>`<th>${h}</th>`).join('');
+  let t=`<table class="km"><tr><th class="corner">${L.corner}</th>${colHdr}</tr>`;
+  for(let r=0;r<L.rowHdr.length;r++){
+    t+=`<tr><th>${L.rowHdr[r]}</th>`;
+    for(let c=0;c<L.colHdr.length;c++){
+      let idx=L.idx(r,c);
+      let v=valAt(idx);
+      let cls=v===1?'one':v==='X'?'dc':'zero';
+      t+=`<td class="cell ${cls}" data-map="${id}" data-idx="${idx}">${v}</td>`;
+    }
+    t+='</tr>';
+  }
+  return t+'</table>';
+}
+
+const GC=['gA','gB','gC','gD','gE','gF'];
+function mStep(id){
+  let st=anim[id]; if(!st) return;
+  if(st.idx>=st.groups.length){ return; }
+  let p=st.groups[st.idx];
+  let cells=coveredCells(p.mask,p.bits);
+  let gc=GC[st.idx%GC.length];
+  cells.forEach(idx=>{
+    let el=document.querySelector(`td.cell[data-map="${id}"][data-idx="${idx}"]`);
+    if(el){ el.classList.add(gc,'pop'); setTimeout(()=>el.classList.remove('pop'),200); }
+  });
+  let term = st.mode==='sop'? litSOP(p.bits,p.mask) : litPOS(p.bits,p.mask);
+  let size=cells.length;
+  let tagCol=['#E5533C','#1E88B0','#1E9E6A','#8E44AD','#C98A1E','#16A085'][st.idx%6];
+  document.getElementById('mstep_'+id).innerHTML=
+    `<span class="tag" style="background:${tagCol}">Group ${st.idx+1}</span> covers ${size} cell${size>1?'s':''} → term <b>${term}</b>`;
+  st.idx++;
+  if(st.idx>=st.groups.length){ document.getElementById('mres_'+id).style.display='block'; }
+}
+function mReset(id){
+  let st=anim[id]; if(!st) return; st.idx=0;
+  document.querySelectorAll(`td.cell[data-map="${id}"]`).forEach(el=>GC.forEach(g=>el.classList.remove(g)));
+  document.getElementById('mstep_'+id).textContent='Press “Next group”.';
+  document.getElementById('mres_'+id).style.display='none';
+}
+
+// init
+setN(3);
+</script>
+</body>
+</html>

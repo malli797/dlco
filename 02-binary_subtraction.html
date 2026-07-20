@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Binary Subtraction — 1's & 2's Complement</title>
+<style>
+  :root{
+    --dark:#0E3A40; --teal:#028090; --seafoam:#00A896; --mint:#02C39A;
+    --ink:#1A2B2D; --body:#2E3F41; --panel:#F3F7F7;
+    --key:#E2F4F0; --keyT:#02A37F; --note:#E6F0FA; --noteT:#2C77C9;
+    --warn:#FDEEEA; --warnT:#D9663E;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Aptos Display','Segoe UI',Aptos,Arial,sans-serif;background:#EAF4F2;color:var(--body);line-height:1.6;padding:16px;}
+  .wrap{max-width:920px;margin:0 auto;}
+  header{background:linear-gradient(135deg,var(--dark),var(--teal));color:#fff;border-radius:14px;padding:26px 24px;box-shadow:0 6px 18px rgba(2,128,144,.25);}
+  header h1{font-family:'Cambria',Georgia,serif;font-size:28px;font-weight:700;letter-spacing:.3px;}
+  header p{opacity:.9;margin-top:6px;font-size:15.5px;}
+
+  .inputcard{background:#fff;border-radius:14px;padding:22px;margin-top:18px;box-shadow:0 3px 12px rgba(0,0,0,.06);}
+  .row{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;}
+  .field{flex:1;min-width:220px;}
+  label{display:block;font-weight:600;color:var(--ink);margin-bottom:6px;font-size:14px;}
+  label small{font-weight:400;color:#6b7c7d;}
+  input[type=text]{width:100%;padding:12px 14px;border:2px solid #cfe0e0;border-radius:10px;font-family:'Courier New',monospace;font-size:20px;letter-spacing:4px;color:var(--dark);background:#F7FBFB;}
+  input[type=text]:focus{outline:none;border-color:var(--seafoam);background:#fff;}
+  .btnrow{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap;}
+  button.go{background:var(--seafoam);color:#fff;border:none;padding:12px 26px;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;transition:.15s;}
+  button.go:hover{background:var(--mint);}
+  button.ex{background:#fff;color:var(--teal);border:2px solid var(--teal);padding:10px 20px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;}
+  button.ex:hover{background:var(--panel);}
+  .err{color:var(--warnT);background:var(--warn);border-radius:8px;padding:10px 14px;margin-top:12px;font-size:14px;display:none;}
+
+  .tabs{display:flex;gap:8px;margin-top:22px;}
+  .tab{flex:1;padding:14px;text-align:center;background:#D6E7E6;color:var(--ink);border-radius:12px 12px 0 0;cursor:pointer;font-weight:600;font-size:15px;border:none;transition:.15s;}
+  .tab.active{background:#fff;color:var(--teal);box-shadow:0 -3px 8px rgba(0,0,0,.05);}
+  .panelbox{background:#fff;border-radius:0 0 14px 14px;padding:24px;min-height:180px;box-shadow:0 3px 12px rgba(0,0,0,.06);}
+  .hidden{display:none;}
+
+  .rulebox{border-radius:10px;padding:14px 16px;margin-bottom:18px;font-size:14px;}
+  .rulebox.key{background:var(--key);border-left:5px solid var(--keyT);}
+  .rulebox b{color:var(--ink);}
+
+  .step{margin:16px 0;padding:14px 16px;border-left:4px solid var(--seafoam);background:var(--panel);border-radius:0 10px 10px 0;}
+  .step .stitle{font-weight:700;color:var(--teal);margin-bottom:8px;font-size:15px;}
+  .step .note{font-size:13.5px;color:#516162;margin-top:6px;}
+
+  .bits{font-family:'Courier New',monospace;font-size:22px;letter-spacing:5px;color:var(--dark);}
+  .calc{font-family:'Courier New',monospace;font-size:20px;color:var(--dark);white-space:pre;line-height:1.5;}
+  .carrybit{color:var(--warnT);font-weight:700;}
+  .resultbit{color:var(--keyT);font-weight:700;}
+
+  .answer{margin-top:18px;background:linear-gradient(135deg,var(--seafoam),var(--mint));color:#fff;border-radius:12px;padding:18px 20px;}
+  .answer .big{font-family:'Courier New',monospace;font-size:24px;letter-spacing:4px;}
+  .answer .dec{margin-top:6px;font-size:15px;opacity:.95;}
+  .placeholder{color:#8a9a9b;text-align:center;padding:30px 0;font-size:15px;}
+  footer{text-align:center;color:#7f9091;font-size:13px;margin-top:22px;}
+
+  .backlink{display:inline-flex;align-items:center;gap:7px;margin-bottom:14px;padding:8px 16px;
+    background:rgba(255,255,255,.9);border:1px solid rgba(0,0,0,.10);border-radius:9px;
+    color:#0E3A40;text-decoration:none;font-size:14px;font-weight:600;transition:.15s;}
+  .backlink:hover{background:#fff;transform:translateX(-2px);box-shadow:0 2px 8px rgba(0,0,0,.09);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="backlink" href="index.html">&#8592; All Tools</a>
+  <header>
+    <h1>Binary Subtraction using Complements</h1>
+    <p>Enter two 8-bit binary numbers and see the full step-by-step method. Result computes A − B.</p>
+  </header>
+
+  <div class="inputcard">
+    <div class="row">
+      <div class="field">
+        <label>Number A (minuend) <small>— 8 bits</small></label>
+        <input type="text" id="numA" maxlength="8" placeholder="00000000">
+      </div>
+      <div class="field">
+        <label>Number B (subtrahend) <small>— 8 bits</small></label>
+        <input type="text" id="numB" maxlength="8" placeholder="00000000">
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="go" onclick="run()">Calculate A − B</button>
+      <button class="ex" onclick="loadExample()">Load Example (13 − 5)</button>
+    </div>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="t1" onclick="showTab(1)">Tab 1 — 1's Complement</button>
+    <button class="tab" id="t2" onclick="showTab(2)">Tab 2 — 2's Complement</button>
+  </div>
+
+  <div class="panelbox">
+    <div id="panel1">
+      <div class="rulebox key">
+        <b>1's Complement Rule:</b> Flip every bit of B to get its 1's complement, then add it to A.
+        If a final carry appears (End-Around Carry), add it back to the result → answer is <b>positive</b>.
+        If there is no final carry, the answer is <b>negative</b>: take the 1's complement of the sum.
+      </div>
+      <div id="out1"><div class="placeholder">Enter two numbers and press Calculate.</div></div>
+    </div>
+
+    <div id="panel2" class="hidden">
+      <div class="rulebox key">
+        <b>2's Complement Rule:</b> Take the 1's complement of B and add 1 → 2's complement.
+        Add it to A. If a final carry appears, <b>discard</b> it → answer is <b>positive</b>.
+        If there is no final carry, the answer is <b>negative</b>: take the 2's complement of the sum.
+      </div>
+      <div id="out2"><div class="placeholder">Enter two numbers and press Calculate.</div></div>
+    </div>
+  </div>
+
+  <footer>Akula Mallaiah — Electronics Education</footer>
+</div>
+
+<script>
+function showTab(n){
+  document.getElementById('t1').classList.toggle('active', n===1);
+  document.getElementById('t2').classList.toggle('active', n===2);
+  document.getElementById('panel1').classList.toggle('hidden', n!==1);
+  document.getElementById('panel2').classList.toggle('hidden', n!==2);
+}
+function loadExample(){
+  document.getElementById('numA').value='00001101'; // 13
+  document.getElementById('numB').value='00000101'; // 5
+  run();
+}
+function valid(s){ return /^[01]{8}$/.test(s); }
+function toDec(b){ return parseInt(b,2); }
+function onesComp(b){ return b.split('').map(x=>x==='1'?'0':'1').join(''); }
+function addBinary(a,b){ // returns {sum:8bit, carry:0/1}
+  let carry=0, res='';
+  for(let i=7;i>=0;i--){
+    let s=(+a[i])+(+b[i])+carry;
+    res=(s%2)+res; carry=s>1?1:0;
+  }
+  return {sum:res, carry:carry};
+}
+function twosComp(b){ let o=onesComp(b); return addBinary(o,'00000001').sum; }
+
+function run(){
+  const A=document.getElementById('numA').value.trim();
+  const B=document.getElementById('numB').value.trim();
+  const err=document.getElementById('err');
+  if(!valid(A)||!valid(B)){
+    err.style.display='block';
+    err.textContent='Please enter exactly 8 binary digits (0 or 1) in both boxes.';
+    return;
+  }
+  err.style.display='none';
+  document.getElementById('out1').innerHTML = build1(A,B);
+  document.getElementById('out2').innerHTML = build2(A,B);
+}
+
+// ---------- 1's COMPLEMENT ----------
+function build1(A,B){
+  const dA=toDec(A), dB=toDec(B), trueDiff=dA-dB;
+  const compB=onesComp(B);
+  const r=addBinary(A,compB);
+  let html='';
+
+  html+=step('Step 1 — Write the numbers',
+    `A = <span class="bits">${A}</span> &nbsp;(decimal ${dA})<br>B = <span class="bits">${B}</span> &nbsp;(decimal ${dB})`,
+    'We want to compute A − B.');
+
+  html+=step('Step 2 — 1\'s complement of B',
+    `Flip every bit of B (0↔1):<br>B&nbsp;&nbsp;&nbsp;&nbsp; = <span class="bits">${B}</span><br>1\'s(B) = <span class="bits resultbit">${compB}</span>`,
+    'Subtraction becomes addition of the complement.');
+
+  html+=step('Step 3 — Add A + 1\'s complement of B',
+    `<div class="calc">  ${A}\n+ ${compB}\n${'─'.repeat(10)}\n<span class="carrybit">${r.carry}</span> ${r.sum}</div>`,
+    `Carry out of the 8th bit = <b>${r.carry}</b>.`);
+
+  if(r.carry===1){
+    const fin=addBinary(r.sum,'00000001');
+    html+=step('Step 4 — End-Around Carry (carry = 1)',
+      `Because a carry appeared, add it back to the sum:<br>
+       <div class="calc">  ${r.sum}\n+ 00000001  (the carry)\n${'─'.repeat(10)}\n  <span class="resultbit">${fin.sum}</span></div>`,
+      'A carry means the result is POSITIVE.');
+    html+=ans1(true, fin.sum, toDec(fin.sum));
+  } else {
+    const mag=onesComp(r.sum);
+    html+=step('Step 4 — No carry (carry = 0)',
+      `No carry means the answer is NEGATIVE. Take the 1\'s complement of the sum to get its magnitude:<br>
+       sum&nbsp;&nbsp;&nbsp; = <span class="bits">${r.sum}</span><br>
+       1\'s(sum) = <span class="bits resultbit">${mag}</span>`,
+      'The magnitude is the complement of the sum.');
+    html+=ans1(false, r.sum, toDec(mag));
+  }
+  return html;
+}
+function ans1(pos, bits, mag){
+  const val = pos? mag : -mag;
+  return `<div class="answer"><div>Final Answer (1's complement):</div>
+    <div class="big">${pos?'+':'−'} ${bits}</div>
+    <div class="dec">Decimal result = <b>${val}</b> &nbsp; ${pos?'(positive)':'(negative — magnitude '+mag+')'}</div></div>`;
+}
+
+// ---------- 2's COMPLEMENT ----------
+function build2(A,B){
+  const dA=toDec(A), dB=toDec(B);
+  const oB=onesComp(B), tB=twosComp(B);
+  const r=addBinary(A,tB);
+  // BUG FIX: when B = 0 the 2's complement is also 0, so no carry is produced even
+  // though A - B is positive. The sign must come from comparing A with B, and the
+  // effective carry is the real end carry of the -B addition (1 whenever A >= B).
+  const isPos = dA>=dB;
+  const carry = isPos?1:0;
+  let html='';
+
+  html+=step('Step 1 — Write the numbers',
+    `A = <span class="bits">${A}</span> &nbsp;(decimal ${dA})<br>B = <span class="bits">${B}</span> &nbsp;(decimal ${dB})`,
+    'We want to compute A − B.');
+
+  html+=step('Step 2 — 2\'s complement of B',
+    `First take 1\'s complement, then add 1:<br>
+     B&nbsp;&nbsp;&nbsp;&nbsp; = <span class="bits">${B}</span><br>
+     1\'s(B) = <span class="bits">${oB}</span><br>
+     +1&nbsp;&nbsp;&nbsp;&nbsp;→ <span class="bits resultbit">${tB}</span> &nbsp;(2\'s complement)`,
+    'The 2\'s complement represents −B.');
+
+  html+=step('Step 3 — Add A + 2\'s complement of B',
+    `<div class="calc">  ${A}\n+ ${tB}\n${'─'.repeat(10)}\n<span class="carrybit">${carry}</span> ${r.sum}</div>`,
+    `Carry out of the 8th bit = <b>${carry}</b>.` + (dB===0?' <i>(B = 0, so the +1 in the 2\'s complement already carried out — the carry belongs to this addition.)</i>':''));
+
+  if(isPos){
+    html+=step('Step 4 — Discard the carry (carry = 1)',
+      `A carry appeared, so simply DISCARD it. The remaining 8 bits are the answer:<br>
+       Result = <span class="bits resultbit">${r.sum}</span>`,
+      'A carry means the result is POSITIVE.');
+    html+=ans2(true, r.sum, toDec(r.sum));
+  } else {
+    const mag=twosComp(r.sum);
+    html+=step('Step 4 — No carry (carry = 0)',
+      `No carry means the answer is NEGATIVE. Take the 2\'s complement of the sum to get its magnitude:<br>
+       sum&nbsp;&nbsp;&nbsp; = <span class="bits">${r.sum}</span><br>
+       2\'s(sum) = <span class="bits resultbit">${mag}</span>`,
+      'The magnitude is the 2\'s complement of the sum.');
+    html+=ans2(false, r.sum, toDec(mag));
+  }
+  return html;
+}
+function ans2(pos, bits, mag){
+  const val = pos? mag : -mag;
+  return `<div class="answer"><div>Final Answer (2's complement):</div>
+    <div class="big">${pos?'+':'−'} ${bits}</div>
+    <div class="dec">Decimal result = <b>${val}</b> &nbsp; ${pos?'(positive)':'(negative — magnitude '+mag+')'}</div></div>`;
+}
+
+function step(title, body, note){
+  return `<div class="step"><div class="stitle">${title}</div><div>${body}</div>${note?`<div class="note">${note}</div>`:''}</div>`;
+}
+
+// live uppercase / clean
+['numA','numB'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',e=>{
+    e.target.value=e.target.value.replace(/[^01]/g,'');
+  });
+});
+</script>
+</body>
+</html>
